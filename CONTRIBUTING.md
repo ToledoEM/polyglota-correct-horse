@@ -29,7 +29,7 @@ git config core.hooksPath .githooks
 - Passphrases must never leave the browser or be stored.
 - Random choices go through `Rng` in `web/src/lib/rng.ts`. Lint rejects `Math.random`.
 - A new way to build passphrases needs an entropy formula and a case in the test that counts every possible output.
-- A word list needs a licence stated by its author.
+- A word list needs a licence stated by its author, plus the SHA-256 and dice order of its source file in `scripts/build_wordlists.py`. The maintainer signs `index.json` again before the merge.
 
 ## Releases
 
