@@ -7,7 +7,13 @@
 
 # polyglota correct horse
 
-Talking more than one language is a superpower, use it.
+[![CI](https://github.com/ToledoEM/polyglota-correct-horse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ToledoEM/polyglota-correct-horse/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/ToledoEM/polyglota-correct-horse/graph/badge.svg)](https://codecov.io/gh/ToledoEM/polyglota-correct-horse)
+[![Release](https://img.shields.io/github/v/release/ToledoEM/polyglota-correct-horse)](https://github.com/ToledoEM/polyglota-correct-horse/releases/latest)
+[![License](https://img.shields.io/github/license/ToledoEM/polyglota-correct-horse)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/ToledoEM/polyglota-correct-horse)](https://github.com/ToledoEM/polyglota-correct-horse/commits/main)
+
+<p align="center"><strong>You speak more than one language. Your passphrase should too.</strong></p>
 
 A self-hosted passphrase generator based on [XKCD 936](https://xkcd.com/936/) ("correct horse battery staple"), with word lists in 22 languages. Run it in Docker or as a Home Assistant add-on.
 
