@@ -124,12 +124,12 @@
     "id": "he-diceware",
     "language": "עברית",
     "name": "Diceware",
-    "words": 7775,
+    "words": 7776,
     "licence": "CC-BY-4.0",
     "attribution": "Diceware page (author not named)",
     "homepage": "https://theworld.com/~reinhold/diceware.html",
     "source": "https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_hebrew.rtf",
-    "sha256": "83ce60dbb916f52728fd1bb52ce9f12bf7b466290292e321100091744b187781"
+    "sha256": "189e3f5ef8bb3dbcea76afde4c163ec6147d1f69cfa80f9c96adc3d086e21305"
   },
   {
     "id": "hu-diceware",
