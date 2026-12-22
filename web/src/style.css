@@ -43,8 +43,9 @@
   --accent: light-dark(#4a7de0, #5b8dee);
   --danger: light-dark(#d64e5d, #e05c6c);
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--bg));
+  /* Some themes have a see-through surface: the page colour below it hides the network. */
+  --panel: linear-gradient(var(--surface), var(--surface)) var(--bg);
   --radius: 8px;
-  --font-display: ui-serif, Georgia, 'Times New Roman', serif;
   --font-mono: 'Intel One Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
@@ -61,7 +62,7 @@ body { margin: 0; }
 p { margin: 0; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-h1 { margin: 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; }
+h1 { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; }
 h3 { margin: 1.75rem 0 0.75rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 
 input, select, button {
@@ -88,8 +89,12 @@ a.button:hover { text-decoration: none; }
 
 /* Layout */
 .layout { display: flex; min-height: 100vh; }
+/* Behind everything, right of the sidebar. lvh: no jump when a phone hides its address bar. */
+.network { position: fixed; z-index: -1; top: 0; left: 13rem; width: calc(100% - 13rem); height: 100lvh; pointer-events: none; }
+/* Text outside a card: a halo in the page colour keeps the network away from the letters. */
+.page-head, .section-head, .settings-head, .tags, .content > h3, .content > .muted { --halo: 0 0 5px var(--bg); text-shadow: var(--halo), var(--halo), var(--halo), var(--halo), var(--halo), var(--halo); }
 .content { flex: 1; min-width: 0; max-width: 1100px; padding: 1.5rem 1.5rem 4rem; }
-.sidebar { position: sticky; top: 0; height: 100vh; width: 13rem; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 0.6rem; background: var(--surface); border-right: 1px solid var(--border); }
+.sidebar { position: sticky; top: 0; height: 100vh; width: 13rem; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 0.6rem; background: var(--panel); border-right: 1px solid var(--border); }
 .sidebar-head { padding: 0 0.4rem 0.75rem; text-align: center; }
 /* Black lines in light mode, white lines in dark mode. */
 .logo { display: block; width: 5rem; height: auto; margin: 0 auto 0.4rem; }
@@ -104,8 +109,9 @@ a.button:hover { text-decoration: none; }
 .theme-picker { display: grid; gap: 0.4rem; max-width: 16rem; }
 .theme-picker .segmented { display: flex; }
 .theme-picker .segmented button { flex: 1; }
-.theme-mode { align-self: flex-start; margin: 0 0.6rem; font-size: 1.1rem; }
 .sidebar-credit { padding: 0 0.6rem; font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+/* One empty row above. */
+.sidebar-version { margin-top: 1.3em; text-align: center; }
 
 /* Pieces */
 .muted { color: var(--muted); }
@@ -116,7 +122,7 @@ a.button:hover { text-decoration: none; }
 .notice { margin: 0 0 1rem; padding: 0.6rem 0.9rem; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--radius); }
 .stack { display: grid; gap: 1rem; }
 .grow { flex: 1; min-width: 0; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; }
 .page-head { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .regenerate { display: block; margin: 1.5rem auto 0; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 1.75rem 0 0.75rem; }
@@ -124,10 +130,10 @@ a.button:hover { text-decoration: none; }
 .actions { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.9rem; }
 .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.pill { display: inline-flex; background: var(--accent-soft); border-radius: 999px; padding: 0.05rem 0.55rem; font-size: 0.8rem; }
+.pill { text-shadow: none; display: inline-flex; background: var(--accent-soft); border-radius: 999px; padding: 0.05rem 0.55rem; font-size: 0.8rem; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
-.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+.tile { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
 .tile-value { font-size: 1.35rem; font-weight: 700; line-height: 1.3; color: var(--accent); }
 .tile-hint { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
 
@@ -172,7 +178,7 @@ a.button:hover { text-decoration: none; }
 .check { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); cursor: pointer; }
 .check.strong { color: var(--text); }
 
-.table-wrap { overflow-x: auto; margin-top: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.table-wrap { overflow-x: auto; margin-top: 1rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--border); }
 th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
@@ -195,6 +201,7 @@ tr:last-child td { border-bottom: none; }
 }
 @media (max-width: 700px) {
   .layout { flex-direction: column; }
+  .network { left: 0; width: 100%; }
   .sidebar { position: static; height: auto; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0.5rem; border-right: none; border-bottom: 1px solid var(--border); }
   .sidebar-head { flex: 1; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.4rem; }
   .logo { width: 2.4rem; margin: 0; }

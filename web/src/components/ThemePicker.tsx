@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   loadTheme,
   onThemeChange,
   PRESET_NAMES,
   saveTheme,
-  watchSystemMode,
   type ModePref,
   type PresetName,
 } from '../lib/theme'
@@ -15,32 +14,10 @@ const MODES: { value: ModePref; label: string; icon: string }[] = [
   { value: 'dark', label: 'Dark', icon: '☾' },
 ]
 
-/** Compact in the sidebar, full in Settings. */
-export function ThemePicker({ compact = false }: { compact?: boolean }) {
+export function ThemePicker() {
   const [pref, setPref] = useState(loadTheme)
-  const latest = useRef(pref)
 
-  useEffect(() => {
-    latest.current = pref
-  }, [pref])
-  useEffect(() => watchSystemMode(() => latest.current), [])
   useEffect(() => onThemeChange(setPref), [])
-
-  if (compact) {
-    const i = MODES.findIndex((mode) => mode.value === pref.mode)
-    const label = `Mode: ${MODES[i].label}`
-    return (
-      <button
-        type="button"
-        className="link theme-mode"
-        onClick={() => saveTheme({ ...pref, mode: MODES[(i + 1) % MODES.length].value })}
-        title={label}
-        aria-label={label}
-      >
-        {MODES[i].icon}
-      </button>
-    )
-  }
 
   return (
     <div className="theme-picker">

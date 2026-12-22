@@ -106,7 +106,7 @@ export function saveTheme(pref: ThemePref): void {
 
 const CHANGE_EVENT = 'polyglota-theme-change'
 
-// Keeps every mounted picker (sidebar, Settings page) in step.
+// Tells the Settings page and the system mode watcher about a new choice.
 export function onThemeChange(fn: (pref: ThemePref) => void): () => void {
   const handler = (e: Event) => fn((e as CustomEvent<ThemePref>).detail)
   window.addEventListener(CHANGE_EVENT, handler)

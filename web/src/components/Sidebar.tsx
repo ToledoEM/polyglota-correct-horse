@@ -1,5 +1,3 @@
-import { ThemePicker } from './ThemePicker'
-
 export type Page = 'passphrases' | 'lists' | 'settings'
 
 const NAV: [Page, string, string][] = [
@@ -33,13 +31,16 @@ export function Sidebar({ page, version }: { page: Page; version: string }) {
           </a>
         ))}
       </nav>
-      <ThemePicker compact />
       <p className="sidebar-credit">
         Made in this browser, never sent or stored. After{' '}
         <a href="https://xkcd.com/936/" target="_blank" rel="noopener noreferrer">
           XKCD 936
         </a>
-        . {version}
+        .
+      </p>
+      <p className="sidebar-credit sidebar-version">
+        {version && <>v{version}<br /></>}
+        made by ToledoEM
       </p>
     </aside>
   )

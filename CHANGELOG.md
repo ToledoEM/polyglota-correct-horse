@@ -13,5 +13,6 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [SemVer]
 - Optional random.org randomness, mixed with the browser's own. The app asks for the API key and checks it. One request covers several lists, and no number is used twice.
 - Copy, copy all, `.txt` download and a configurable password manager button.
 - Seven themes, in light, dark or system mode, and optional underlines in a colour per language.
+- A moving background network that links "correct horse battery staple" in 11 languages by language and meaning. It stands still if your system asks for reduced motion.
 - Horse logo in light and dark versions, for the app, the browser tab and the add-on.
 - Docker image and Home Assistant add-on with ingress, both signed with Cosign.

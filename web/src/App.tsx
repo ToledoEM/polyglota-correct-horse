@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ListsPage } from './components/ListsPage'
+import { NetworkBackground } from './components/NetworkBackground'
 import { OptionsForm } from './components/OptionsForm'
 import { ResultList, StrengthTiles, type Result } from './components/ResultList'
 import { SettingsPage } from './components/SettingsPage'
@@ -144,6 +145,7 @@ export function App() {
 
   return (
     <div className="layout">
+      <NetworkBackground />
       <Sidebar page={page} version={config.version} />
       <main className="content">
         {error && (
@@ -155,7 +157,10 @@ export function App() {
         {page === 'passphrases' && (
           <>
             <div className="page-head">
-              <h1>Passphrases</h1>
+              <div>
+                <h1>Passphrases</h1>
+                <p className="muted">You speak more than one language. Your passphrase should too.</p>
+              </div>
             </div>
             {blocked && (
               <p className="error" role="alert">
