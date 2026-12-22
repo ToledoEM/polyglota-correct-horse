@@ -1,0 +1,16 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  // Relative URLs: Home Assistant ingress serves the app under a random prefix.
+  base: './',
+  plugins: [react()],
+  build: {
+    // The zxcvbn dictionaries are one large chunk, loaded only on demand.
+    chunkSizeWarningLimit: 4000,
+    // Fonts stay files: the CSP allows font-src 'self', not data:.
+    assetsInlineLimit: 0,
+  },
+  server: { proxy: { '/api': 'http://127.0.0.1:8087' } },
+  test: { environment: 'node' },
+})

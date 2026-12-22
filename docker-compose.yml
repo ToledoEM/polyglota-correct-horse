@@ -1,0 +1,16 @@
+# http://127.0.0.1:8087
+#   docker compose up -d --build
+services:
+  polyglota-correct-horse:
+    build: .
+    image: ghcr.io/toledoem/polyglota-correct-horse:latest
+    container_name: polyglota-correct-horse
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:8087:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

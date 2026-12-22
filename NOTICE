@@ -1,0 +1,103 @@
+polyglota correct horse
+Copyright 2026 ToledoEM
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The files below are not covered by that licence. Each keeps its own.
+
+FONT
+
+Intel One Mono 1.5.0, SIL Open Font License 1.1, https://github.com/intel/intel-one-mono
+Full text: web/public/licences/OFL-1.1-intel-one-mono.txt
+
+Inter, SIL Open Font License 1.1, https://github.com/rsms/inter
+Full text: web/public/licences/OFL-1.1-inter.txt
+
+WORD LISTS (web/public/wordlists/)
+
+All lists were changed: dice numbers, duplicates and entries that are not plain
+words were removed, and words were converted to lower case and Unicode NFC. See
+scripts/build_wordlists.py.
+
+ca-diceware.txt
+  Català, Diceware. Author: Marcel Hernandez. Licence: CC-BY-4.0
+  https://raw.githubusercontent.com/Jautenim/diceware-cat/ba71c1d5238cdff371e70d995d2a6f82c46122b9/cat-wordlist-utf8.txt
+cs-diceware.txt
+  Čeština, Diceware. Author: Vladimír Sedmík. Licence: GPL
+  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_wordlist_cz.txt
+cs-bip39.txt
+  Čeština, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/czech.txt
+de-dys2p.txt
+  Deutsch, dys2p. Author: dys2p. Licence: CC0-1.0
+  https://raw.githubusercontent.com/dys2p/wordlists-de/6ef31b9aefb8735a7b066592393d12843ec502cd/de-7776-v1.txt
+el-diceware.txt
+  Ελληνικά, Diceware. Author: kalpetros. Licence: MIT
+  https://raw.githubusercontent.com/kalpetros/greek-dictionary/3bcf2cfb1f84bd315c49ab8970eb14412a718cb2/files/el_diceware_numbered.txt
+en-eff.txt
+  English, EFF long. Author: Electronic Frontier Foundation. Licence: CC-BY-4.0
+  https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt
+en-bip39.txt
+  English, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/english.txt
+es-bip39.txt
+  Español, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/spanish.txt
+eu-diceware.txt
+  Euskara, Diceware. Author: Aitor Fraile Azcue. Licence: CC-BY-4.0
+  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware-eu.txt
+fr-tails.txt
+  Français, Tails. Author: Tango (Tails). Licence: CC0-1.0
+  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/wordlist_fr_7776.txt
+fr-bip39.txt
+  Français, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/french.txt
+he-diceware.txt
+  עברית, Diceware. Author: Diceware page (author not named). Licence: CC-BY-4.0
+  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_hebrew.rtf
+hu-diceware.txt
+  Magyar, Diceware. Author: Soma Lucz. Licence: CC-BY-SA-4.0
+  https://raw.githubusercontent.com/luczsoma/HungarianDiceware/ab88231d4e3ef6e9aaca0077406323ff90794bd4/hungarian-diceware.txt
+it-bip39.txt
+  Italiano, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/italian.txt
+ja-bip39.txt
+  日本語, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/japanese.txt
+ko-bip39.txt
+  한국어, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/korean.txt
+la-diceware.txt
+  Latin, Diceware. Author: Sebastian Możejko. Licence: CC-BY
+  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_latin.txt.asc
+mi-diceware.txt
+  Te reo Māori, Diceware. Author: Rangi Kemara. Licence: CC-BY
+  https://raw.githubusercontent.com/Taipo/MaoriDiceware/38f88021bef626d6c7c165f19b968180d5563958/diceware_maori.txt
+nb-diceware.txt
+  Norsk, Diceware. Author: Willy T. Koch. Licence: CC-BY
+  https://raw.githubusercontent.com/mgumz/diceware/3e9aef9a865524f09a42c469241652a83bfd27cf/lists/diceware_no.txt
+pt-bip39.txt
+  Português, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/portuguese.txt
+ro-diceware.txt
+  Română, Diceware. Author: Danciu. Licence: GPL-3.0
+  https://raw.githubusercontent.com/danciu/diceware.ro/388042a2aa1164bfb22236eb2c9d9e3b278fdeea/lists/diceware-ro-ascii-7.txt
+sk-diceware.txt
+  Slovenčina, Diceware. Author: jtomori. Licence: MIT
+  https://raw.githubusercontent.com/jtomori/diceware_slovak/e3ca136aceb30a4115e14557962d3b149724153d/diceware_sk_5_rolls
+uk-diceware.txt
+  Українська, Diceware. Author: git-leaf. Licence: MIT
+  https://raw.githubusercontent.com/git-leaf/diceware-ua/ce291bc0c6fd714267a75abde07e72f8e3115e1b/wordlists/diceware_ua_uk_long/diceware_ua_uk_long.txt
+zh-hans-bip39.txt
+  简体中文, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/chinese_simplified.txt
+zh-hant-bip39.txt
+  繁體中文, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
+  https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/chinese_traditional.txt
+
+"GPL" and "CC-BY" without a number: the Diceware page names the licence but not
+its version (https://theworld.com/~reinhold/diceware.html).
+
+LICENCE TEXTS
+
+Full texts are in web/public/licences/, which is also part of the images and
+served by the app under /licences/.

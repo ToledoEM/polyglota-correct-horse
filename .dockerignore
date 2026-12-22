@@ -1,0 +1,15 @@
+# Allow-list: nothing private can enter the build context by accident.
+*
+!web
+!server
+!LICENSE
+!NOTICE
+!polyglota_correct_horse/addon-entrypoint.py
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.DS_Store
+**/.env*

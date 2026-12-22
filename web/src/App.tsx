@@ -1,0 +1,216 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ListsPage } from './components/ListsPage'
+import { OptionsForm } from './components/OptionsForm'
+import { ResultList, StrengthTiles, type Result } from './components/ResultList'
+import { SettingsPage } from './components/SettingsPage'
+import { Sidebar, type Page } from './components/Sidebar'
+import { fetchConfig, fetchRandomBytes, type Config } from './lib/api'
+import { generateBatch } from './lib/batch'
+import { entropy } from './lib/entropy'
+import { customLists, fetchIndex, fetchList, type CustomList, type ListInfo } from './lib/lists'
+import { managerAddress } from './lib/managers'
+import { problem, type Options } from './lib/options'
+import { mergeLists, type Pool } from './lib/pool'
+import { loadApiKey, loadSettings, saveApiKey, saveSettings, type Settings } from './lib/settings'
+
+const OFFLINE: Config = { version: '', randomOrg: false, passwordManagerUrl: '' }
+const reason = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+const PAGES: Page[] = ['passphrases', 'lists', 'settings']
+
+function currentPage(): Page {
+  const id = location.hash.slice(1) as Page
+  return PAGES.includes(id) ? id : 'passphrases'
+}
+
+function usePage(): Page {
+  const [page, setPage] = useState(currentPage)
+  useEffect(() => {
+    const onChange = () => {
+      setPage(currentPage())
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+  return page
+}
+
+export function App() {
+  const page = usePage()
+  const [settings, setSettings] = useState<Settings>(loadSettings)
+  const [apiKey, setApiKey] = useState(loadApiKey)
+  const [config, setConfig] = useState<Config>(OFFLINE)
+  const [index, setIndex] = useState<ListInfo[] | null>(null)
+  const [custom, setCustom] = useState<CustomList[] | null>(null)
+  const [pool, setPool] = useState<Pool | null>(null)
+  const [result, setResult] = useState<Result | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const run = useRef(0)
+
+  const update = useCallback((change: Partial<Settings>) => {
+    setSettings((old) => ({ ...old, ...change }))
+  }, [])
+
+  useEffect(() => saveSettings(settings), [settings])
+
+  useEffect(() => {
+    fetchConfig().then(setConfig, () => setConfig(OFFLINE))
+    fetchIndex().then(setIndex, (e) => setError(reason(e)))
+    customLists.all().then(setCustom, () => setCustom([]))
+  }, [])
+
+  // Ignore saved ids of lists that no longer exist.
+  const known = useMemo(() => {
+    if (!index || !custom) return null
+    const ids = new Set([...index, ...custom].map((list) => list.id))
+    return settings.lists.filter((id) => ids.has(id))
+  }, [index, custom, settings.lists])
+
+  useEffect(() => {
+    if (!known || !custom) return
+    let current = true
+    Promise.all(
+      known.map((id) => custom.find((list) => list.id === id)?.words ?? fetchList(id)),
+    ).then(
+      (lists) => current && setPool(mergeLists(lists)),
+      (e) => current && setError(reason(e)),
+    )
+    return () => {
+      current = false
+    }
+  }, [known, custom])
+
+  const { options } = settings
+  const wantsRandomOrg = settings.source === 'random.org'
+  const useRandomOrg = wantsRandomOrg && (config.randomOrg || apiKey !== '')
+  const blocked = pool ? problem(options, pool.words.length) : null
+
+  const regenerate = useCallback(async () => {
+    if (!pool || problem(options, pool.words.length)) return
+    const id = ++run.current
+    setBusy(true)
+    let note = ''
+    let list: string[]
+    try {
+      list = await generateBatch(pool, options, useRandomOrg ? (count) => fetchRandomBytes(count, apiKey) : undefined)
+    } catch (e) {
+      note = `random.org was not used (${reason(e)}). This list uses only your browser's randomness.`
+      list = await generateBatch(pool, options)
+    }
+    if (id !== run.current) return
+    setResult({ list, entropy: entropy(pool, options), options, pool, note, randomOrg: useRandomOrg })
+    setBusy(false)
+  }, [pool, options, useRandomOrg, apiKey])
+
+  // Local randomness is free, so the list follows every change. random.org has
+  // a daily quota: there the user presses Regenerate.
+  useEffect(() => {
+    if (!useRandomOrg) void Promise.resolve().then(regenerate)
+  }, [regenerate, useRandomOrg])
+
+  // Also stale when it was made before random.org was switched on.
+  const stale =
+    !result || result.options !== options || result.pool !== pool || result.randomOrg !== useRandomOrg
+
+  const setOptions = (next: Options) => update({ options: next })
+  const names = new Map([
+    ...(index ?? []).map((list) => [list.id, `${list.language}, ${list.name}`] as const),
+    ...(custom ?? []).map((list) => [list.id, list.name] as const),
+  ])
+
+  return (
+    <div className="layout">
+      <Sidebar page={page} version={config.version} />
+      <main className="content">
+        {error && (
+          <p className="error" role="alert">
+            Could not load: {error}. Reload the page to try again.
+          </p>
+        )}
+
+        {page === 'passphrases' && (
+          <>
+            <div className="page-head">
+              <h1>Passphrases</h1>
+              <button
+                type="button"
+                className="primary page-head-action"
+                onClick={regenerate}
+                disabled={busy || !pool || blocked !== null}
+              >
+                Regenerate
+              </button>
+            </div>
+            {blocked && (
+              <p className="error" role="alert">
+                {blocked}
+              </p>
+            )}
+            {wantsRandomOrg && !useRandomOrg && config !== OFFLINE && (
+              <p className="notice" role="alert">
+                random.org needs an API key. <a href="#settings">Add your key in Settings</a>. Until
+                then this list uses only your browser's randomness.
+              </p>
+            )}
+            {!blocked && useRandomOrg && stale && (
+              <p className="notice">Press Regenerate to use random.org with these settings.</p>
+            )}
+            {result && !blocked && (
+              <div className="stack">
+                <StrengthTiles result={result} />
+                <ResultList
+                  result={result}
+                  zxcvbn={settings.zxcvbn}
+                  manager={managerAddress(settings.managerUrl, config.passwordManagerUrl)}
+                />
+              </div>
+            )}
+            <h3>Options</h3>
+            <OptionsForm options={options} onChange={setOptions} />
+            <div className="section-head">
+              <h3>Word lists</h3>
+              <a href="#lists">Change</a>
+            </div>
+            <p className="tags">
+              {(known ?? []).map((id) => (
+                <span key={id} className="pill">
+                  <bdi>{names.get(id)}</bdi>
+                </span>
+              ))}
+              <span className="muted small">
+                {(pool?.words.length ?? 0).toLocaleString('en')} different words
+              </span>
+            </p>
+          </>
+        )}
+
+        {page === 'lists' && index && custom && (
+          <ListsPage
+            index={index}
+            custom={custom}
+            selected={known ?? []}
+            poolSize={pool?.words.length ?? 0}
+            onSelect={(lists) => update({ lists })}
+            onCustomChange={setCustom}
+          />
+        )}
+
+        {page === 'settings' && (
+          <SettingsPage
+            settings={settings}
+            serverKey={config.randomOrg}
+            apiKey={apiKey}
+            onApiKey={(key) => {
+              saveApiKey(key)
+              setApiKey(key)
+            }}
+            managerDefault={config.passwordManagerUrl}
+            onChange={update}
+          />
+        )}
+      </main>
+    </div>
+  )
+}

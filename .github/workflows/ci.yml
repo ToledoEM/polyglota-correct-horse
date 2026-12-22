@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main, release]
+  pull_request:
+    branches: [main, release]
+
+permissions:
+  contents: read
+
+jobs:
+  conventions:
+    name: Branch name + commit messages
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Branch name is <type>/<slug>
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # Releases are pull requests from main into release.
+          if [ "$BASE_REF" = release ] && [ "$BRANCH" = main ]; then exit 0; fi
+          case "$BRANCH" in
+            feat/?*|fix/?*|refactor/?*|perf/?*|docs/?*|test/?*|chore/?*|build/?*|ci/?*|style/?*|revert/?*) ;;
+            *) echo "::error::branch '$BRANCH' should be <type>/<slug> (see CONTRIBUTING.md)"; exit 1 ;;
+          esac
+      - name: Commit messages pass .githooks/commit-lint.sh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          failed=0
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            [ "$(git log -1 --format=%an "$sha")" = "dependabot[bot]" ] && continue
+            git log -1 --format=%B "$sha" > msg
+            if ! out=$(sh .githooks/commit-lint.sh msg); then
+              echo "::error::$(git log -1 --format='%h %s' "$sha")"
+              printf '%s\n' "$out"
+              failed=1
+            fi
+          done
+          exit $failed
+
+  files:
+    name: Word lists + add-on
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 scripts/build_wordlists.py --check
+      - name: Add-on changelog matches
+        run: cmp CHANGELOG.md polyglota_correct_horse/CHANGELOG.md
+      - uses: frenck/action-addon-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21.3
+        with:
+          path: ./polyglota_correct_horse
+
+  images:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [web-test, server-test, runtime, ha-addon]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          tags: pch:ci
+          load: true
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+      - name: Smoke test
+        if: matrix.target == 'runtime'
+        run: |
+          docker run -d --name pch --read-only --cap-drop ALL -p 127.0.0.1:8087:8000 pch:ci
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8087/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:8087/ | grep -q 'id="root"'
+          curl -sf http://127.0.0.1:8087/wordlists/index.json | jq -e 'length > 20'
