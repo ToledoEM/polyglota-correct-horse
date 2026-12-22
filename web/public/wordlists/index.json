@@ -18,7 +18,7 @@
     "licence": "GPL",
     "attribution": "Vladimír Sedmík",
     "homepage": "https://theworld.com/~reinhold/diceware.html",
-    "source": "https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_wordlist_cz.txt",
+    "source": "https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_wordlist_cz.txt",
     "sha256": "5182d2420ed53f6d8a188936fe799bc1ccbf1daea0997594aa8a036c005855e1"
   },
   {
@@ -95,7 +95,7 @@
     "licence": "CC-BY-4.0",
     "attribution": "Aitor Fraile Azcue",
     "homepage": "https://theworld.com/~reinhold/diceware.html",
-    "source": "https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware-eu.txt",
+    "source": "https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware-eu.txt",
     "sha256": "065c4d154c91144f74370f476c0b407f23342464a6fdc0a9a5c053262eda442c"
   },
   {
@@ -128,7 +128,7 @@
     "licence": "CC-BY-4.0",
     "attribution": "Diceware page (author not named)",
     "homepage": "https://theworld.com/~reinhold/diceware.html",
-    "source": "https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_hebrew.rtf",
+    "source": "https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_hebrew.txt",
     "sha256": "189e3f5ef8bb3dbcea76afde4c163ec6147d1f69cfa80f9c96adc3d086e21305"
   },
   {
@@ -183,7 +183,7 @@
     "licence": "CC-BY",
     "attribution": "Sebastian Możejko",
     "homepage": "https://theworld.com/~reinhold/diceware.html",
-    "source": "https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_latin.txt.asc",
+    "source": "https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_latin.txt.asc",
     "sha256": "b4565c386cfc8a46d959afcee6570d862716e07c3f174a430954883da4865674"
   },
   {
@@ -249,7 +249,7 @@
     "licence": "MIT",
     "attribution": "git-leaf",
     "homepage": "https://github.com/git-leaf/diceware-ua",
-    "source": "https://raw.githubusercontent.com/git-leaf/diceware-ua/ce291bc0c6fd714267a75abde07e72f8e3115e1b/wordlists/diceware_ua_uk_long/diceware_ua_uk_long.txt",
+    "source": "https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_ua_uk_long.txt",
     "sha256": "323c524d36f6f5fa4345f837cd0071554deb76562bfa6a92ac6b672a4a39e297"
   },
   {

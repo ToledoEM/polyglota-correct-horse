@@ -130,11 +130,6 @@ class Downloads(unittest.TestCase):
             with self.subTest(source.id):
                 self.assertRegex(source.sha256, r"^[0-9a-f]{64}$")
 
-    def test_rtf_header_does_not_hide_the_first_row(self) -> None:
-        rtf = r"{\rtf1 Calibri;\trowd 11111\cell \uc0\u1488 \u1489 \cell \row \trowd 11112\cell \u1489 \cell \row }"
-        rows = [line.split() for line in lists.rtf_to_text(rtf).splitlines() if line.strip()]
-        self.assertEqual(rows, [["11111", "אב"], ["11112", "ב"]])
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,7 +23,7 @@ ca-diceware.txt
   https://raw.githubusercontent.com/Jautenim/diceware-cat/ba71c1d5238cdff371e70d995d2a6f82c46122b9/cat-wordlist-utf8.txt
 cs-diceware.txt
   Čeština, Diceware. Author: Vladimír Sedmík. Licence: GPL
-  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_wordlist_cz.txt
+  https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_wordlist_cz.txt
 cs-bip39.txt
   Čeština, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
   https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/czech.txt
@@ -44,7 +44,7 @@ es-bip39.txt
   https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/spanish.txt
 eu-diceware.txt
   Euskara, Diceware. Author: Aitor Fraile Azcue. Licence: CC-BY-4.0
-  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware-eu.txt
+  https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware-eu.txt
 fr-tails.txt
   Français, Tails. Author: Tango (Tails). Licence: CC0-1.0
   https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/wordlist_fr_7776.txt
@@ -53,7 +53,7 @@ fr-bip39.txt
   https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/french.txt
 he-diceware.txt
   עברית, Diceware. Author: Diceware page (author not named). Licence: CC-BY-4.0
-  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_hebrew.rtf
+  https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_hebrew.txt
 hu-diceware.txt
   Magyar, Diceware. Author: Soma Lucz. Licence: CC-BY-SA-4.0
   https://raw.githubusercontent.com/luczsoma/HungarianDiceware/ab88231d4e3ef6e9aaca0077406323ff90794bd4/hungarian-diceware.txt
@@ -68,7 +68,7 @@ ko-bip39.txt
   https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/korean.txt
 la-diceware.txt
   Latin, Diceware. Author: Sebastian Możejko. Licence: CC-BY
-  https://web.archive.org/web/2024id_/https://theworld.com/~reinhold/diceware_latin.txt.asc
+  https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_latin.txt.asc
 mi-diceware.txt
   Te reo Māori, Diceware. Author: Rangi Kemara. Licence: CC-BY
   https://raw.githubusercontent.com/Taipo/MaoriDiceware/38f88021bef626d6c7c165f19b968180d5563958/diceware_maori.txt
@@ -86,7 +86,7 @@ sk-diceware.txt
   https://raw.githubusercontent.com/jtomori/diceware_slovak/e3ca136aceb30a4115e14557962d3b149724153d/diceware_sk_5_rolls
 uk-diceware.txt
   Українська, Diceware. Author: git-leaf. Licence: MIT
-  https://raw.githubusercontent.com/git-leaf/diceware-ua/ce291bc0c6fd714267a75abde07e72f8e3115e1b/wordlists/diceware_ua_uk_long/diceware_ua_uk_long.txt
+  https://raw.githubusercontent.com/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4/diceware_ua_uk_long.txt
 zh-hans-bip39.txt
   简体中文, BIP39. Author: BIP-0039 authors and word list contributors. Licence: MIT
   https://raw.githubusercontent.com/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039/chinese_simplified.txt

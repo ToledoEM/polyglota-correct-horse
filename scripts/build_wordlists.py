@@ -40,11 +40,11 @@ SIGNING_KEY = "A9C1C4ABF1E4ACD3286AB8E1CC65C03FEE4BB104"
 
 GH = "https://raw.githubusercontent.com"
 BIPS = f"{GH}/bitcoin/bips/0920e60638546bbb982dd5f2b7ad21a9f4617ea6/bip-0039"
+# Arnold Reinhold's own copy of the lists on the Diceware page.
+REINHOLD = f"{GH}/agreinhold/Diceware-word-lists/6d6a98371345c01a906e3d76c2ec07fd7f145ef4"
 WAYBACK = "https://web.archive.org/web/2024id_/https://theworld.com/~reinhold"
 
 DICE = re.compile(r"^[1-6]{4,7}[\s.:,]+")
-# RTF escapes in the Hebrew list: \uN followed by an optional fallback character.
-RTF_UNICODE = re.compile(r"\\u(-?\d+) ?")
 
 
 @dataclass(frozen=True)
@@ -58,7 +58,6 @@ class Source:
     url: str
     script: str  # Unicode name prefix(es) every letter must have, "|"-separated
     encoding: str = "utf-8"
-    rtf: bool = False
     sha256: str = ""  # of the download, before cleaning
     # Dice numbers: "dice" counts up, "reversed" counts up with the digits read
     # right to left, "none" means the file has no numbers.
@@ -147,27 +146,27 @@ SOURCES = [
     Source(
         "cs-diceware", "Čeština", "Diceware", "GPL", "Vladimír Sedmík",
         "https://theworld.com/~reinhold/diceware.html",
-        f"{WAYBACK}/diceware_wordlist_cz.txt", "LATIN",
-        sha256="9f33f8df3883a820a146e7951a6fb455cb3700a507820ddb4b4312565546999c",
+        f"{REINHOLD}/diceware_wordlist_cz.txt", "LATIN",
+        sha256="5b334b7cc0dd0d6a79a9952f0e537dee6cd904b569c63dcbd0dcf8f5923850a8",
     ),
     Source(
         "eu-diceware", "Euskara", "Diceware", "CC-BY-4.0", "Aitor Fraile Azcue",
         "https://theworld.com/~reinhold/diceware.html",
-        f"{WAYBACK}/diceware-eu.txt", "LATIN",
+        f"{REINHOLD}/diceware-eu.txt", "LATIN",
         sha256="a61f2a9c92a7195574e8989ef036b4b40ceff04707e1d44c27d53c8e113dee59",
     ),
     Source(
         "la-diceware", "Latin", "Diceware", "CC-BY", "Sebastian Możejko",
         "https://theworld.com/~reinhold/diceware.html",
-        f"{WAYBACK}/diceware_latin.txt.asc", "LATIN",
+        f"{REINHOLD}/diceware_latin.txt.asc", "LATIN",
         sha256="f3d7a4f107c84451644e3486dc622fb4f0b807fbda1d645369e07f6af98198e7",
         signed_by="1E910DEDE29F46D432456D0D568BA13FCB7A617E",
     ),
     Source(
         "he-diceware", "עברית", "Diceware", "CC-BY-4.0", "Diceware page (author not named)",
         "https://theworld.com/~reinhold/diceware.html",
-        f"{WAYBACK}/diceware_hebrew.rtf", "HEBREW", rtf=True,
-        sha256="09173c90493df747cd5d3fd1b934e23104a846b955412ae4594eb7124285c268",
+        f"{REINHOLD}/diceware_hebrew.txt", "HEBREW",
+        sha256="32435adc01aba05a7239fcf1a198b881a6b422b6ccfa0bbe490398b32c1cb9fa",
     ),
     Source(
         "ca-diceware", "Català", "Diceware", "CC-BY-4.0", "Marcel Hernandez",
@@ -201,7 +200,7 @@ SOURCES = [
     Source(
         "uk-diceware", "Українська", "Diceware", "MIT", "git-leaf",
         "https://github.com/git-leaf/diceware-ua",
-        f"{GH}/git-leaf/diceware-ua/ce291bc0c6fd714267a75abde07e72f8e3115e1b/wordlists/diceware_ua_uk_long/diceware_ua_uk_long.txt",
+        f"{REINHOLD}/diceware_ua_uk_long.txt",
         "CYRILLIC",
         sha256="53580b540d5cdcdd6dec36b7efd75f6a6743e16522c4eb420dd8a41df33f9ada",
     ),
@@ -227,17 +226,6 @@ SOURCES = [
         sha256="29df04fa21559e0a8f0132192fcd65e09af7a49ed192592d9a340934c786bdf4",
     ),
 ]
-
-
-def rtf_to_text(raw: str) -> str:
-    """Table cells of the Hebrew RTF: 'NNNNN\\cell' then the word as \\uN escapes."""
-    raw = raw[raw.index("\\trowd") :]  # the file header would run into the first row
-    raw = re.sub(r"\\uc0", "", raw)
-    raw = RTF_UNICODE.sub(lambda m: chr(int(m.group(1)) % 65536), raw)
-    raw = raw.replace("\n", "").replace("\r", "")
-    raw = re.sub(r"\\row\b", "\n", raw)
-    raw = re.sub(r"\\cell\b", " ", raw)
-    return re.sub(r"\\[a-z*]+-?\d* ?|[{}]", "", raw)
 
 
 def is_word(word: str, script: str) -> bool:
@@ -349,7 +337,7 @@ def verify_source(source: Source, raw: bytes) -> str:
         raise ValueError(f"download has SHA-256 {digest}, expected {source.sha256 or 'none set'}")
     if source.signed_by:
         raw = verify_signature(UPSTREAM_KEYS / f"{source.id}.asc", source.signed_by, raw)
-    text = rtf_to_text(raw.decode("latin-1")) if source.rtf else raw.decode(source.encoding, errors="replace")
+    text = raw.decode(source.encoding, errors="replace")
     if problem := order_problem(text, source):
         raise ValueError(problem)
     return text
