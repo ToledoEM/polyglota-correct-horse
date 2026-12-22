@@ -94,7 +94,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [web-test, server-test, runtime]
+        include:
+          - target: web-test
+            source: web
+          - target: server-test
+            source: server
+          - target: runtime
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -106,6 +111,23 @@ jobs:
           load: true
           cache-from: type=gha,scope=${{ matrix.target }}
           cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+      # A release runs the same commit again, so only main and pull requests report.
+      - name: Get the coverage report
+        if: matrix.source && github.ref != 'refs/heads/release'
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: |
+          report=$(docker run --rm pch:ci cat coverage/lcov.info)
+          printf '%s\n' "$report" | sed "s|^SF:|SF:$SOURCE/|" > lcov.info
+          # Each path must exist in the repo, or Codecov drops the file.
+          sed -n 's/^SF://p' lcov.info | xargs ls
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        if: matrix.source && github.ref != 'refs/heads/release'
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info
+          disable_search: true
+          flags: ${{ matrix.source }}
       - name: Smoke test
         if: matrix.target == 'runtime'
         run: |

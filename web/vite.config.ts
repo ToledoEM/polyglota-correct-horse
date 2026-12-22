@@ -12,5 +12,9 @@ export default defineConfig({
     assetsInlineLimit: 0,
   },
   server: { proxy: { '/api': 'http://127.0.0.1:8087' } },
-  test: { environment: 'node' },
+  test: {
+    environment: 'node',
+    // Every source file counts, also those without a test.
+    coverage: { include: ['src/**/*.{ts,tsx}'], reporter: ['text', 'lcovonly'] },
+  },
 })
