@@ -27,6 +27,18 @@ export function SettingsPage(props: {
           <h3>Appearance</h3>
           <p className="muted small">Theme and mode are stored in this browser.</p>
           <ThemePicker />
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={settings.underline}
+              onChange={(event) => onChange({ underline: event.target.checked })}
+            />
+            Underline each word in a colour for its language
+          </label>
+          <p className="muted small">
+            Only on screen: copied and downloaded passphrases are plain text. A word found in several
+            of your languages gets the colour of one of them.
+          </p>
         </section>
 
         <section className="card settings-section">

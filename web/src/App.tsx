@@ -7,10 +7,18 @@ import { Sidebar, type Page } from './components/Sidebar'
 import { fetchConfig, fetchRandomBytes, type Config } from './lib/api'
 import { generateBatch } from './lib/batch'
 import { entropy } from './lib/entropy'
-import { customLists, fetchIndex, fetchList, type CustomList, type ListInfo } from './lib/lists'
+import { textOf, type Part } from './lib/generate'
+import {
+  byLanguage,
+  customLists,
+  fetchIndex,
+  fetchList,
+  type CustomList,
+  type ListInfo,
+} from './lib/lists'
 import { managerAddress } from './lib/managers'
 import { problem, type Options } from './lib/options'
-import { mergeLists, type Pool } from './lib/pool'
+import { balanceLists, joinLanguages, type Pool } from './lib/pool'
 import { loadApiKey, loadSettings, saveApiKey, saveSettings, type Settings } from './lib/settings'
 
 const OFFLINE: Config = { version: '', randomOrg: false, passwordManagerUrl: '' }
@@ -68,19 +76,22 @@ export function App() {
     return settings.lists.filter((id) => ids.has(id))
   }, [index, custom, settings.lists])
 
+  const { balance } = settings
   useEffect(() => {
-    if (!known || !custom) return
+    if (!known || !custom || !index) return
     let current = true
+    const load = (id: string) => custom.find((list) => list.id === id)?.words ?? fetchList(id)
     Promise.all(
-      known.map((id) => custom.find((list) => list.id === id)?.words ?? fetchList(id)),
+      byLanguage(known, index).map((ids) => Promise.all(ids.map(load))),
     ).then(
-      (lists) => current && setPool(mergeLists(lists)),
+      (languages) =>
+        current && setPool(balance ? balanceLists(languages) : joinLanguages(languages)),
       (e) => current && setError(reason(e)),
     )
     return () => {
       current = false
     }
-  }, [known, custom])
+  }, [known, custom, index, balance])
 
   const { options } = settings
   const wantsRandomOrg = settings.source === 'random.org'
@@ -92,15 +103,16 @@ export function App() {
     const id = ++run.current
     setBusy(true)
     let note = ''
-    let list: string[]
+    let phrases: Part[][]
     try {
-      list = await generateBatch(pool, options, useRandomOrg ? (count) => fetchRandomBytes(count, apiKey) : undefined)
+      phrases = await generateBatch(pool, options, useRandomOrg ? (count) => fetchRandomBytes(count, apiKey) : undefined)
     } catch (e) {
       note = `random.org was not used (${reason(e)}). This list uses only your browser's randomness.`
-      list = await generateBatch(pool, options)
+      phrases = await generateBatch(pool, options)
     }
     if (id !== run.current) return
-    setResult({ list, entropy: entropy(pool, options), options, pool, note, randomOrg: useRandomOrg })
+    const list = phrases.map(textOf)
+    setResult({ phrases, list, entropy: entropy(pool, options), options, pool, note, randomOrg: useRandomOrg })
     setBusy(false)
   }, [pool, options, useRandomOrg, apiKey])
 
@@ -163,6 +175,7 @@ export function App() {
                 <ResultList
                   result={result}
                   zxcvbn={settings.zxcvbn}
+                  underline={settings.underline}
                   manager={managerAddress(settings.managerUrl, config.passwordManagerUrl)}
                 />
               </div>
@@ -181,6 +194,7 @@ export function App() {
               ))}
               <span className="muted small">
                 {(pool?.words.length ?? 0).toLocaleString('en')} different words
+                {pool && pool.groups.length > 1 && ', equal share per language'}
               </span>
             </p>
           </>
@@ -192,6 +206,8 @@ export function App() {
             custom={custom}
             selected={known ?? []}
             poolSize={pool?.words.length ?? 0}
+            balance={balance}
+            onBalance={(next) => update({ balance: next })}
             onSelect={(lists) => update({ lists })}
             onCustomChange={setCustom}
           />

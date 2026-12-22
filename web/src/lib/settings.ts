@@ -3,6 +3,10 @@ import { CAPS, DEFAULTS, LIMITS, MAX_SEPARATOR, type Mode, type Options } from '
 
 export interface Settings {
   lists: string[]
+  /** Every language gets the same share, whatever the size of its lists. */
+  balance: boolean
+  /** Underline each word in the colour of its language. Display only. */
+  underline: boolean
   options: Options
   source: 'local' | 'random.org'
   zxcvbn: boolean
@@ -32,6 +36,8 @@ export function parseSettings(raw: string | null): Settings {
     : ['en-eff']
   return {
     lists,
+    balance: saved.balance === true,
+    underline: saved.underline === true,
     options: {
       words: clamp(options.words, LIMITS.words, DEFAULTS.words),
       count: clamp(options.count, LIMITS.count, DEFAULTS.count),

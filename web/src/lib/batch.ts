@@ -1,4 +1,4 @@
-import { generate } from './generate'
+import { generateParts, type Part } from './generate'
 import type { Options } from './options'
 import type { Pool } from './pool'
 import { localBytes, mixedBytes, OutOfBytes, Rng, type Bytes } from './rng'
@@ -9,7 +9,7 @@ const MAX_REQUEST = 1024
 
 function batch(pool: Pool, options: Options, bytes: Bytes) {
   const rng = new Rng(bytes)
-  const list = Array.from({ length: options.count }, () => generate(pool, options, rng))
+  const list = Array.from({ length: options.count }, () => generateParts(pool, options, rng))
   return { list, used: rng.used }
 }
 
@@ -18,7 +18,7 @@ export async function generateBatch(
   pool: Pool,
   options: Options,
   remote?: FetchBytes,
-): Promise<string[]> {
+): Promise<Part[][]> {
   const local = batch(pool, options, localBytes)
   if (!remote) return local.list
   // The throwaway local run shows how many bytes this configuration needs.

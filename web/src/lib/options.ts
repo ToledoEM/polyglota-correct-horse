@@ -24,6 +24,8 @@ export interface Options {
 
 export const LIMITS = { words: [3, 12], count: [1, 10] } as const
 export const OPERATORS = ['+', '-', '*', '/'] as const
+/** The math exponent is one of the 8 numbers from 2 to 9. */
+export const EXPONENTS = 8
 export const MAX_SEPARATOR = 3
 
 export const DEFAULTS: Options = {

@@ -1,11 +1,19 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/public/logo-dark.png">
+    <img src="web/public/logo-light.png" alt="polyglota correct horse logo" width="180">
+  </picture>
+</p>
+
 # polyglota correct horse
 
 A self-hosted passphrase generator with word lists in many languages, after [XKCD 936](https://xkcd.com/936/) ("correct horse battery staple"). It runs in Docker or as a Home Assistant add-on.
 
-- 25 word lists in 22 languages. Use one or mix several, or import your own `.txt`.
-- Choose the number of words, separator, capitals and symbols, including a math style: `word1+word2+(word3/word4)^word3=word5`.
+- 25 word lists in 22 languages. Use one or mix several, by list size or with an equal share per language, or import your own `.txt`.
+- Choose the number of words, separator, capitals and symbols, including a math style: `word1+word2+(word3/word4)^3=word5`.
 - Shows the entropy of every setup and the time needed to try all combinations.
 - Copy, download as `.txt`, and open your password manager.
+- Seven themes in light or dark. Under Settings, you can underline each word in a colour for its language. Copied text stays plain.
 
 Passphrases are made in your browser. They are never sent to the server, logged or stored.
 
@@ -38,9 +46,16 @@ The figure assumes an attacker who knows the word lists and all your settings. W
 | Between words | Extra bits (`g` gaps, `k` symbols) |
 |---|---|
 | Separator only | 0 |
-| Two symbols | `log2(g(g-1)/2 · k²)` |
-| Random | `g · log2(k + k²)` |
-| Math | operators, bracket position and the optional number |
+| Separator and two symbols | `log2(g(g-1)/2 · k²)` |
+| Random symbols | `g · log2(k + k²)` |
+| Math | operators, bracket position, exponent and the optional number |
+
+When you mix languages, **Language mix** on the Word lists page sets how words are drawn:
+
+- **By list size** (default): every word has the same chance, so a bigger list appears more often. This gives the most entropy.
+- **Equal per language**: each word first picks a language, then a word in it. Lists of the same language count as one language, and an imported list counts as its own. A word found in several languages is kept in one of them. The page shows the worst case, `log2(L · n)` bits per word for `L` languages, where `n` is the size of the smallest. A short passphrase can still miss a language.
+
+Large English with Spanish, five words: 66 bits by list size (79% English), 60 bits with equal shares.
 
 Capitals can be Title, camelCase, iNVERSE, last letter, ALL CAPS, alternating words, alternating letters or random. Only random capitals add entropy, 1 bit per word, unless a selected list has no upper and lower case. The ratings are Weak below 50 bits, Fair below 65, Strong below 80 and Very strong from 80.
 

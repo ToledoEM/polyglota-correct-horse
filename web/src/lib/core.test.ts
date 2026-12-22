@@ -2,15 +2,17 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { generateBatch } from './batch'
 import { entropy } from './entropy'
-import { generate } from './generate'
+import { generate, generateParts } from './generate'
+import { byLanguage, type ListInfo } from './lists'
 import { DEFAULTS, problem, type Options } from './options'
-import { mergeLists, parseList } from './pool'
+import { balanceLists, joinLanguages, mergeLists, parseList } from './pool'
 import { mixedBytes, OutOfBytes, Rng } from './rng'
+import { parseSettings } from './settings'
 import { crackSeconds, duration, rating } from './strength'
 
-/** Replays every possible sequence of draws and collects the distinct outputs. */
-function enumerate(run: (rng: Rng) => string): Set<string> {
-  const outputs = new Set<string>()
+/** Replays every possible sequence of draws and gives the chance of each distinct output. */
+function enumerate(run: (rng: Rng) => string): Map<string, number> {
+  const outputs = new Map<string, number>()
   const path: { value: number; n: number }[] = []
   for (;;) {
     let depth = 0
@@ -19,12 +21,16 @@ function enumerate(run: (rng: Rng) => string): Set<string> {
       if (depth === path.length) path.push({ value: 0, n })
       return path[depth++].value
     }
-    outputs.add(run(rng))
+    const text = run(rng)
+    const chance = path.reduce((product, { n }) => product / n, 1)
+    outputs.set(text, (outputs.get(text) ?? 0) + chance)
     while (path.length && path[path.length - 1].value === path[path.length - 1].n - 1) path.pop()
     if (!path.length) return outputs
     path[path.length - 1].value++
   }
 }
+
+const highest = (chances: Iterable<number>) => [...chances].reduce((a, b) => Math.max(a, b), 0)
 
 const pool = mergeLists([['ape', 'bee', 'cat']])
 const base: Options = { ...DEFAULTS, words: 3, symbols: '!?' }
@@ -45,6 +51,9 @@ describe('entropy equals log2 of the number of possible outputs', () => {
     ['random symbols and capitals', { mode: 'random', caps: 'random', symbols: '!' }],
     ['minimal, 2 gaps', { mode: 'minimal' }],
     ['minimal, 3 gaps', { mode: 'minimal', words: 4 }],
+    ['math', { mode: 'math' }],
+    ['math, 4 words', { mode: 'math', words: 4 }],
+    ['math with a number', { mode: 'math', mathNumber: true }],
   ]
   it.each(exact)('%s', (_name, change) => {
     const options = { ...base, ...change }
@@ -54,17 +63,23 @@ describe('entropy equals log2 of the number of possible outputs', () => {
     expect(figure.total).toBeCloseTo(Math.log2(outputs.size), 9)
   })
 
-  it.each([{ words: 3 }, { words: 4 }, { words: 3, mathNumber: true }])(
-    'math never claims too much: %o',
-    (change) => {
-      const small = mergeLists([['ape', 'bee']])
-      const options: Options = { ...base, mode: 'math', ...change }
-      const outputs = enumerate((rng) => generate(small, options, rng))
-      const real = Math.log2(outputs.size)
-      expect(entropy(small, options).total).toBeLessThanOrEqual(real + 1e-9)
-      expect(real - entropy(small, options).total).toBeLessThan(1)
-    },
-  )
+  it('math, 4 words with a number', { timeout: 60_000 }, () => {
+    const small = mergeLists([['ape', 'bee']])
+    const options: Options = { ...base, mode: 'math', words: 4, mathNumber: true }
+    const outputs = enumerate((rng) => generate(small, options, rng))
+    expect(entropy(small, options).total).toBeCloseTo(Math.log2(outputs.size), 9)
+  })
+
+  const uneven = balanceLists([[['ape', 'bee', 'cat']], [['oso', 'pez']]])
+  it.each(exact)('equal share per language, worst case: %s', (_name, change) => {
+    const options = { ...base, ...change }
+    const outputs = enumerate((rng) => generate(uneven, options, rng))
+    const figure = entropy(uneven, options)
+    expect(figure.upperBound).toBe(false)
+    expect(figure.total).toBeCloseTo(-Math.log2(highest(outputs.values())), 9)
+    // The words are not equally likely here, so counting outputs would claim too much.
+    expect(figure.total).toBeLessThan(Math.log2(outputs.size))
+  })
 
   it('flags text that can be split in more than one way', () => {
     const tricky = mergeLists([['ab', 'abc', 'cab', 'c']])
@@ -100,18 +115,18 @@ describe('output shape', () => {
     const words = mergeLists([['correct', 'horse', 'staple']])
     const rng = new Rng()
     let next = 0
-    rng.below = () => next++
+    rng.below = (n) => (n === 1 ? 0 : next++)
     expect(generate(words, { ...base, caps }, rng)).toBe(expected)
   })
 
-  it('writes math like the design', () => {
+  it('writes math with a number as the exponent', () => {
     const rng = new Rng()
-    // words 0..4, bracket on the third pair, exponent c, operators + + /
-    const draws = [0, 1, 2, 3, 4, 2, 0, 0, 0, 3]
-    rng.below = () => draws.shift()!
+    // words 0..4, bracket on the third pair, exponent 2 + 1, operators + + /
+    const draws = [0, 1, 2, 3, 4, 2, 1, 0, 0, 3]
+    rng.below = (n) => (n === 1 ? 0 : draws.shift()!)
     const five = mergeLists([['word1', 'word2', 'word3', 'word4', 'word5']])
     const options: Options = { ...base, mode: 'math', words: 5 }
-    expect(generate(five, options, rng)).toBe('word1+word2+(word3/word4)^word3=word5')
+    expect(generate(five, options, rng)).toBe('word1+word2+(word3/word4)^3=word5')
   })
 
   it('puts exactly two symbols in minimal mode', () => {
@@ -167,10 +182,16 @@ describe('randomness', () => {
   })
 
   it('needs one request even for the largest settings', async () => {
-    const big = mergeLists([Array.from({ length: 70_000 }, (_, i) => `w${i}`)])
+    const list = (letter: string) => Array.from({ length: 70_000 }, (_, i) => `${letter}${i}`)
     const options: Options = { ...base, words: 12, count: 10, caps: 'random', mode: 'random' }
     const zeros = async (n: number) => new Uint8Array(n)
-    for (let i = 0; i < 20; i++) expect(await generateBatch(big, options, zeros)).toHaveLength(10)
+    for (const big of [mergeLists([list('w')]), balanceLists([[list('w')], [list('v')], [list('u')]])]) {
+      for (let i = 0; i < 20; i++) expect(await generateBatch(big, options, zeros)).toHaveLength(10)
+    }
+  })
+
+  it('uses no random bytes to pick between one group', () => {
+    expect(new Rng(() => expect.fail('asked for bytes')).below(1)).toBe(0)
   })
 })
 
@@ -186,8 +207,54 @@ describe('lists', () => {
     expect(mergeLists([['straße', 'strasse']]).words).toHaveLength(1)
   })
 
+  it('gives every language the same share', () => {
+    const three = [['ape', 'bee', 'cat', 'dog', 'eel'], ['oso', 'pez'], ['чай']]
+    const mixed = balanceLists(three.map((list) => [list]))
+    const chances = enumerate((rng) => rng.pick(rng.pick(mixed.groups)))
+    for (const list of three) {
+      const share = list.reduce((sum, word) => sum + chances.get(word)!, 0)
+      expect(share).toBeCloseTo(1 / 3, 12)
+    }
+  })
+
+  it('keeps a shared word in one language only, the smallest', () => {
+    const mixed = balanceLists([[['no', 'ape', 'bee', 'cat']], [['oso', 'no']]])
+    expect(mixed.groups).toEqual([['ape', 'bee', 'cat'], ['oso', 'no']])
+    expect(mixed.words).toHaveLength(5)
+  })
+
+  it('splits a large overlap evenly and drops empty languages', () => {
+    const shared = Array.from({ length: 10 }, (_, i) => `s${i}`)
+    const mixed = balanceLists([[['a', ...shared]], [['b', ...shared]]])
+    expect(mixed.groups.map((group) => group.length)).toEqual([6, 6])
+    expect(new Set(mixed.groups.flat()).size).toBe(12)
+    expect(balanceLists([[['a']], [['a']]]).groups).toEqual([['a']])
+    expect(balanceLists([]).groups).toEqual([[]])
+  })
+
+  it('counts two lists of one language once', () => {
+    const index = [['en-1', 'English'], ['en-2', 'English'], ['es', 'Español']].map(
+      ([id, language]) => ({ id, language }) as ListInfo,
+    )
+    expect(byLanguage(['en-1', 'es', 'en-2', 'mine'], index)).toEqual([['en-1', 'en-2'], ['es'], ['mine']])
+    expect(balanceLists([[['ape', 'bee'], ['bee', 'cat']], [['oso']]]).groups).toHaveLength(2)
+  })
+
+  const dir = new URL('../../public/wordlists/', import.meta.url)
+  const read = (id: string) => parseList(readFileSync(new URL(`${id}.txt`, dir), 'utf8'))
+
+  it.each([
+    ['en-eff', 'es-bip39', 66, 60],
+    ['en-bip39', 'es-bip39', 60, 60],
+    ['zh-hans-bip39', 'zh-hant-bip39', 57, 57],
+  ])('%s with %s: %i bits by size, %i bits with equal shares', (a, b, bySize, equal) => {
+    const lists = [read(a), read(b)]
+    const bits = (from: ReturnType<typeof mergeLists>) => Math.floor(entropy(from, { ...base, words: 5 }).total)
+    expect(bits(mergeLists(lists))).toBe(bySize)
+    expect(bits(balanceLists(lists.map((list) => [list])))).toBe(equal)
+  })
+
   it('reads every bundled list completely', () => {
-    const dir = new URL('../../public/wordlists/', import.meta.url)
     const index = JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'))
     expect(index.length).toBeGreaterThan(20)
     for (const { id, words } of index) {
@@ -197,9 +264,47 @@ describe('lists', () => {
   })
 })
 
+describe('language of each word', () => {
+  const languages = [[['ape', 'no'], ['bee']], [['oso', 'no', 'pez', 'sol']]]
+
+  it.each(['none', 'minimal', 'random', 'math'] as const)('marks the words only, mode %s', (mode) => {
+    const options: Options = { ...base, mode, words: 6, caps: 'random', mathNumber: true }
+    for (const from of [joinLanguages(languages), balanceLists(languages)]) {
+      for (let i = 0; i < 100; i++) {
+        const words = generateParts(from, options, new Rng()).filter((part) => part.language !== undefined)
+        expect(words).toHaveLength(6)
+        for (const { text, language } of words) expect(languages[language!].flat()).toContain(text.toLowerCase())
+      }
+    }
+  })
+
+  it('gives a shared word one language: the first, or the one it is drawn from', () => {
+    expect(joinLanguages(languages).language.get('no')).toBe(0)
+    const balanced = balanceLists(languages)
+    for (const [i, group] of balanced.groups.entries()) {
+      for (const word of group) expect(balanced.language.get(word)).toBe(i)
+    }
+  })
+})
+
+describe('settings', () => {
+  it('shares by list size unless the user chose equal shares', () => {
+    expect(parseSettings(null).balance).toBe(false)
+    expect(parseSettings('{"lists":["en-eff"]}').balance).toBe(false)
+    expect(parseSettings('{"balance":"yes"}').balance).toBe(false)
+    expect(parseSettings('{"balance":true}').balance).toBe(true)
+  })
+
+  it('underlines only when asked', () => {
+    expect(parseSettings(null).underline).toBe(false)
+    expect(parseSettings('{"underline":1}').underline).toBe(false)
+    expect(parseSettings('{"underline":true}').underline).toBe(true)
+  })
+})
+
 describe('strength', () => {
   it('matches XKCD 936: 44 bits at 1,000 guesses/s is about 550 years', () => {
-    expect(entropy({ words: Array(2048).fill('x'), cased: true }, { ...base, words: 4 }).total).toBe(44)
+    expect(entropy(mergeLists([Array.from({ length: 2048 }, (_, i) => `w${i}`)]), { ...base, words: 4 }).total).toBe(44)
     expect(duration(crackSeconds(44, 1000))).toBe('557 years')
   })
 

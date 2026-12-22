@@ -1,11 +1,24 @@
+import { Field, Segmented } from './controls'
 import { ImportList } from './ImportList'
-import { customLists, type CustomList, type ListInfo } from '../lib/lists'
+import { byLanguage, customLists, type CustomList, type ListInfo } from '../lib/lists'
+
+const MIXES = [
+  ['size', 'By list size'],
+  ['equal', 'Equal per language'],
+] as const
+
+const MIX_HINTS = {
+  size: 'Every word has the same chance, so bigger lists appear more often. Gives the most entropy.',
+  equal: 'Every language has the same chance for each word. The smallest list limits the entropy. A short passphrase can still miss a language. An imported list counts as its own language.',
+}
 
 export function ListsPage(props: {
   index: ListInfo[]
   custom: CustomList[]
   selected: string[]
   poolSize: number
+  balance: boolean
+  onBalance: (balance: boolean) => void
   onSelect: (ids: string[]) => void
   onCustomChange: (lists: CustomList[]) => void
 }) {
@@ -31,6 +44,7 @@ export function ListsPage(props: {
       <bdi>{name}</bdi>
     </label>
   )
+  const mix = props.balance ? 'equal' : 'size'
 
   return (
     <>
@@ -41,6 +55,19 @@ export function ListsPage(props: {
         </span>
       </div>
       <p className="muted">Pick one or mix several. A bigger pool adds more bits to each word.</p>
+
+      {byLanguage(selected, index).length > 1 && (
+        <div className="card language-mix">
+          <Field label="Language mix" hint={MIX_HINTS[mix]}>
+            <Segmented
+              label="Language mix"
+              value={mix}
+              items={MIXES}
+              onPick={(value) => props.onBalance(value === 'equal')}
+            />
+          </Field>
+        </div>
+      )}
 
       <div className="table-wrap">
         <table className="lists">

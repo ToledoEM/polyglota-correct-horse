@@ -1,8 +1,8 @@
-import { OPERATORS, usableSymbols, type Options } from './options'
+import { EXPONENTS, OPERATORS, usableSymbols, type Options } from './options'
 import type { Pool } from './pool'
 
 export interface Entropy {
-  /** Bits for each word: log2 of the pool size. */
+  /** Bits for each word: how hard the most likely word is to guess. */
   perWord: number
   /** Bits from capitals, symbols, operators and numbers. */
   extra: number
@@ -17,7 +17,9 @@ export interface Entropy {
  * too high unless upperBound says so.
  */
 export function entropy(pool: Pool, options: Options): Entropy {
-  const perWord = Math.log2(pool.words.length)
+  // Words of the smallest group are the most likely ones. With one group this is log2(N).
+  const smallest = Math.min(...pool.groups.map((group) => group.length))
+  const perWord = Math.log2(pool.groups.length * smallest)
   const gapCount = options.words - 1
   const k = usableSymbols(options).length
   let extra = 0
@@ -30,9 +32,9 @@ export function entropy(pool: Pool, options: Options): Entropy {
       extra += Math.log2(((gapCount * (gapCount - 1)) / 2) * k * k)
       break
     case 'math': {
-      // Not counted: which bracketed word the exponent repeats.
       const operands = options.words - 1
-      extra += Math.log2(operands - 1) + (operands - 1) * Math.log2(OPERATORS.length)
+      extra += Math.log2(operands - 1) + Math.log2(EXPONENTS)
+      extra += (operands - 1) * Math.log2(OPERATORS.length)
       if (options.mathNumber) extra += Math.log2(OPERATORS.length * 100)
       break
     }

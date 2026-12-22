@@ -17,6 +17,16 @@ export interface CustomList {
   words: string[]
 }
 
+/** Ids grouped by language. An imported list has no language, so it is its own group. */
+export function byLanguage(ids: string[], index: ListInfo[]): string[][] {
+  const groups = new Map<string, string[]>()
+  for (const id of ids) {
+    const language = index.find((list) => list.id === id)?.language ?? id
+    groups.set(language, [...(groups.get(language) ?? []), id])
+  }
+  return [...groups.values()]
+}
+
 const cache = new Map<string, Promise<string[]>>()
 
 export async function fetchIndex(): Promise<ListInfo[]> {

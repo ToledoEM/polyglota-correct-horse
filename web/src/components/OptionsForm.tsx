@@ -1,18 +1,18 @@
 import { Field, Segmented, Stepper } from './controls'
+import { Phrase } from './ResultList'
+import { example } from '../lib/example'
 import { CAPS, DEFAULTS, LIMITS, MAX_SEPARATOR, type Caps, type Mode, type Options } from '../lib/options'
 
 const MODES = [
-  ['none', 'Separator'],
-  ['minimal', 'Two symbols'],
-  ['random', 'Random'],
+  ['none', 'Separator only'],
+  ['minimal', 'Separator and two symbols'],
+  ['random', 'Random symbols'],
   ['math', 'Math'],
 ] as const satisfies readonly (readonly [Mode, string])[]
 
-const EXAMPLES: Record<Mode, string> = {
-  none: 'word1-word2-word3',
-  minimal: 'word1-word2!word3-word4?word5',
-  random: 'word1-word2=?word3$*word4',
-  math: 'word1+word2+(word3/word4)^word3=word5',
+const SYMBOL_HINTS = {
+  minimal: 'Two gaps, chosen at random, get one of these instead of the separator.',
+  random: 'Every gap gets one or two of these, chosen at random.',
 }
 
 const CAPS_NAMES: Record<Caps, string> = {
@@ -27,18 +27,6 @@ const CAPS_NAMES: Record<Caps, string> = {
   random: 'Random',
 }
 
-const CAPS_EXAMPLES: Record<Caps, string> = {
-  none: 'correct-horse-battery',
-  first: 'Correct-Horse-Battery',
-  camel: 'correct-Horse-Battery',
-  inverse: 'cORRECT-hORSE-bATTERY',
-  last: 'correcT-horsE-batterY',
-  all: 'CORRECT-HORSE-BATTERY',
-  words: 'correct-HORSE-battery',
-  letters: 'cOrReCt-hOrSe-bAtTeRy',
-  random: 'correct-Horse-battery',
-}
-
 const SEPARATORS = [
   ['-', '-'],
   ['.', '.'],
@@ -51,43 +39,40 @@ export function OptionsForm(props: { options: Options; onChange: (options: Optio
   const { options } = props
   const set = (change: Partial<Options>) => props.onChange({ ...options, ...change })
   const usesSeparator = options.mode === 'none' || options.mode === 'minimal'
-  const usesSymbols = options.mode === 'random' || options.mode === 'minimal'
+  const symbolHint = options.mode === 'random' || options.mode === 'minimal' ? SYMBOL_HINTS[options.mode] : null
 
   return (
     <div className="card options">
       <Stepper label="Words" value={options.words} limits={LIMITS.words} onPick={(words) => set({ words })} />
       <Stepper label="Passphrases" value={options.count} limits={LIMITS.count} onPick={(count) => set({ count })} />
 
-      <Field label="Between words" hint={<code>{EXAMPLES[options.mode]}</code>}>
-        <Segmented label="Between words" value={options.mode} items={MODES} onPick={(mode) => set({ mode })} />
-      </Field>
-
-      <Field
-        label="Capitals"
-        hint={
-          <>
-            <code>{CAPS_EXAMPLES[options.caps]}</code>
-            {options.caps === 'random' && ', each word has an even chance'}
-          </>
-        }
-      >
-        <div className="chips" role="group" aria-label="Capitals">
-          {CAPS.map((caps) => (
-            <button
-              key={caps}
-              type="button"
-              className={caps === options.caps ? 'chip active' : 'chip'}
-              aria-pressed={caps === options.caps}
-              onClick={() => set({ caps })}
-            >
-              {CAPS_NAMES[caps]}
-            </button>
-          ))}
-        </div>
-      </Field>
+      <div className="field modes" role="radiogroup" aria-label="Between words">
+        <span>Between words</span>
+        <span className="muted small">Examples with four words and your settings</span>
+        {MODES.map(([mode, name]) => {
+          const parts = example({ ...options, mode })
+          return (
+            <label key={mode} className={mode === options.mode ? 'mode active' : 'mode'}>
+              <input
+                type="radio"
+                name="mode"
+                aria-label={name}
+                checked={mode === options.mode}
+                onChange={() => set({ mode })}
+              />
+              <span>{name}</span>
+              {parts ? (
+                <Phrase parts={parts} underline={false} />
+              ) : (
+                <span className="muted small">{mode === 'minimal' ? 'Needs a symbol that differs from the separator' : 'Needs a symbol'}</span>
+              )}
+            </label>
+          )
+        })}
+      </div>
 
       {usesSeparator && (
-        <Field label="Separator">
+        <Field label="Separator" hint={options.mode === 'minimal' ? 'Goes in the gaps that get no symbol.' : 'Goes in every gap between words.'}>
           <div className="toolbar">
             <Segmented
               label="Separator"
@@ -107,8 +92,8 @@ export function OptionsForm(props: { options: Options; onChange: (options: Optio
         </Field>
       )}
 
-      {usesSymbols && (
-        <Field label="Symbols">
+      {symbolHint && (
+        <Field label="Symbols to pick from" hint={symbolHint}>
           <div className="toolbar">
             <input
               type="text"
@@ -141,6 +126,25 @@ export function OptionsForm(props: { options: Options; onChange: (options: Optio
           </label>
         </Field>
       )}
+
+      <Field
+        label="Capitals"
+        hint={options.caps === 'random' ? 'Each word has an even chance of a capital.' : undefined}
+      >
+        <div className="chips" role="group" aria-label="Capitals">
+          {CAPS.map((caps) => (
+            <button
+              key={caps}
+              type="button"
+              className={caps === options.caps ? 'chip active' : 'chip'}
+              aria-pressed={caps === options.caps}
+              onClick={() => set({ caps })}
+            >
+              {CAPS_NAMES[caps]}
+            </button>
+          ))}
+        </div>
+      </Field>
     </div>
   )
 }

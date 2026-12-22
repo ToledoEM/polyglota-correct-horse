@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ClipboardEvent, type CSSProperties } from 'react'
 import { copyText, downloadText } from '../lib/clipboard'
 import type { Entropy } from '../lib/entropy'
+import type { Part } from '../lib/generate'
 import { managerName } from '../lib/managers'
 import type { Options } from '../lib/options'
 import type { Pool } from '../lib/pool'
@@ -8,6 +9,8 @@ import { httpUrl } from '../lib/settings'
 import { ATTACKS, crackSeconds, duration, loadChecker, rating } from '../lib/strength'
 
 export interface Result {
+  phrases: Part[][]
+  /** The same passphrases as plain text: what is copied, downloaded and checked. */
   list: string[]
   entropy: Entropy
   options: Options
@@ -29,13 +32,14 @@ function Tile(props: { value: string; label: string; hint: string }) {
 
 export function StrengthTiles({ result }: { result: Result }) {
   const { entropy, options } = result
+  const worstCase = result.pool.groups.length > 1 ? ', worst case' : ''
   return (
     <>
       <div className="tiles">
         <Tile
           value={`${entropy.upperBound ? '≤ ' : ''}${Math.floor(entropy.total)} bits`}
           label="Entropy"
-          hint={`${options.words} words × ${entropy.perWord.toFixed(1)}${entropy.extra >= 0.05 ? ` + ${entropy.extra.toFixed(1)}` : ''}`}
+          hint={`${options.words} words × ${entropy.perWord.toFixed(1)}${entropy.extra >= 0.05 ? ` + ${entropy.extra.toFixed(1)}` : ''}${worstCase}`}
         />
         <Tile value={rating(entropy.total).label} label="Strength" hint="from entropy" />
         {ATTACKS.map(({ label, hint, rate }) => (
@@ -52,15 +56,31 @@ export function StrengthTiles({ result }: { result: Result }) {
   )
 }
 
-/** Words in the text colour, everything between them in the accent colour. */
-function Phrase({ text }: { text: string }) {
+/** Words in the text colour, everything between them in the accent colour, and optional underlines. */
+export function Phrase({ parts, underline }: { parts: Part[]; underline: boolean }) {
   return (
     <code dir="auto">
-      {text.split(/([^\p{L}\p{M}ー]+)/u).map((part, i) =>
-        i % 2 ? <b key={i}>{part}</b> : <span key={i}>{part}</span>,
+      {parts.map(({ text, language }, i) =>
+        language === undefined ? (
+          <b key={i}>{text}</b>
+        ) : (
+          <span
+            key={i}
+            className={underline ? 'language' : undefined}
+            style={underline ? ({ '--language': language } as CSSProperties) : undefined}
+          >
+            {text}
+          </span>
+        ),
       )}
     </code>
   )
+}
+
+/** Text selected by hand is copied without its colours and underlines. */
+function copyPlain(event: ClipboardEvent) {
+  event.clipboardData.setData('text/plain', String(window.getSelection()))
+  event.preventDefault()
 }
 
 function useScores(list: string[], enabled: boolean) {
@@ -92,8 +112,13 @@ function useScores(list: string[], enabled: boolean) {
   return enabled && state.list === list ? state.scores : []
 }
 
-export function ResultList(props: { result: Result; zxcvbn: boolean; manager: string }) {
-  const { list, note } = props.result
+export function ResultList(props: {
+  result: Result
+  zxcvbn: boolean
+  underline: boolean
+  manager: string
+}) {
+  const { list, phrases, note } = props.result
   const [message, setMessage] = useState<{ list: string[]; row: number; ok: boolean } | null>(null)
   const scores = useScores(list, props.zxcvbn)
   const shown = message?.list === list ? message : null
@@ -112,11 +137,11 @@ export function ResultList(props: { result: Result; zxcvbn: boolean; manager: st
           {note}
         </p>
       )}
-      <ol className="phrases">
+      <ol className="phrases" onCopy={copyPlain}>
         {list.map((text, i) => (
           <li key={i}>
             <div>
-              <Phrase text={text} />
+              <Phrase parts={phrases[i]} underline={props.underline} />
               {scores[i] && <span className="pill">{scores[i]}</span>}
             </div>
             <button type="button" onClick={() => copy(text, i)} aria-label={`Copy passphrase ${i + 1}`}>

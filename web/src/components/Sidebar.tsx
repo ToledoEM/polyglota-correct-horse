@@ -12,8 +12,10 @@ export function Sidebar({ page, version }: { page: Page; version: string }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-head">
+        <img className="logo logo-light" src="logo-light.png" alt="" width="256" height="256" />
+        <img className="logo logo-dark" src="logo-dark.png" alt="" width="256" height="256" />
         <span className="brand">
-          polyglota<span className="brand-accent">-horse</span>
+          polyglota-<span className="brand-accent">correct-horse</span>
         </span>
       </div>
       <nav aria-label="Main">

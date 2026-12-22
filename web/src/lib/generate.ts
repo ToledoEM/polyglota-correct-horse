@@ -1,4 +1,4 @@
-import { OPERATORS, usableSymbols, type Options } from './options'
+import { EXPONENTS, OPERATORS, usableSymbols, type Options } from './options'
 import { capitalise, type Pool } from './pool'
 import type { Rng } from './rng'
 
@@ -27,20 +27,30 @@ function styled(word: string, index: number, options: Options, rng: Rng): string
   }
 }
 
-/** a+b+(c/d)^c=e. The last word is the "result"; the exponent repeats a bracketed word. */
-function math(words: string[], options: Options, rng: Rng): string {
+/** A word with the number of its language, or the text between two words. */
+export interface Part {
+  text: string
+  language?: number
+}
+
+export const textOf = (parts: Part[]) => parts.map((part) => part.text).join('')
+
+/** a+b+(c/d)^3=e. The last word is the "result"; the exponent is a number from 2 to 9. */
+function math(words: Part[], options: Options, rng: Rng): Part[] {
   const operands = words.slice(0, -1)
   const bracket = rng.below(operands.length - 1)
-  const exponent = operands[bracket + rng.below(2)]
-  let text = ''
+  const exponent = 2 + rng.below(EXPONENTS)
+  const parts: Part[] = []
+  let between = ''
   operands.forEach((word, i) => {
-    if (i > 0) text += rng.pick(OPERATORS)
-    if (i === bracket) text += '('
-    text += word
-    if (i === bracket + 1) text += `)^${exponent}`
+    if (i > 0) between += rng.pick(OPERATORS)
+    if (i === bracket) between += '('
+    parts.push({ text: between }, word)
+    between = i === bracket + 1 ? `)^${exponent}` : ''
   })
-  if (options.mathNumber) text += rng.pick(OPERATORS) + rng.below(100)
-  return `${text}=${words[words.length - 1]}`
+  if (options.mathNumber) between += rng.pick(OPERATORS) + rng.below(100)
+  parts.push({ text: `${between}=` }, words[words.length - 1])
+  return parts
 }
 
 function gaps(options: Options, rng: Rng): string[] {
@@ -64,11 +74,18 @@ function gaps(options: Options, rng: Rng): string[] {
   return out
 }
 
-export function generate(pool: Pool, options: Options, rng: Rng): string {
-  const words = Array.from({ length: options.words }, (_, i) =>
-    styled(rng.pick(pool.words), i, options, rng),
-  )
-  if (options.mode === 'math') return math(words, options, rng)
-  const between = gaps(options, rng)
-  return words.map((word, i) => word + (between[i] ?? '')).join('')
+export function generateParts(pool: Pool, options: Options, rng: Rng): Part[] {
+  const words = Array.from({ length: options.words }, (_, i): Part => {
+    const word = rng.pick(rng.pick(pool.groups))
+    return { text: styled(word, i, options, rng), language: pool.language.get(word) }
+  })
+  const parts =
+    options.mode === 'math'
+      ? math(words, options, rng)
+      : gaps(options, rng).flatMap((text, i) => [{ text }, words[i + 1]])
+  if (options.mode !== 'math') parts.unshift(words[0])
+  return parts.filter((part) => part.text !== '')
 }
+
+export const generate = (pool: Pool, options: Options, rng: Rng) =>
+  textOf(generateParts(pool, options, rng))

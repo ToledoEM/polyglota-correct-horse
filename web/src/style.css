@@ -72,7 +72,7 @@ input, select, button {
   border-radius: var(--radius);
   padding: 0.45rem 0.7rem;
 }
-input[type='checkbox'] { flex: none; margin: 0; padding: 0; accent-color: var(--accent); }
+input[type='checkbox'], input[type='radio'] { flex: none; margin: 0; padding: 0; accent-color: var(--accent); }
 input[aria-invalid='true'] { border-color: var(--danger); }
 input:focus, select:focus, :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 button, a.button { cursor: pointer; background: var(--accent-soft); border: 1px solid transparent; }
@@ -90,9 +90,12 @@ a.button:hover { text-decoration: none; }
 .layout { display: flex; min-height: 100vh; }
 .content { flex: 1; min-width: 0; max-width: 1100px; padding: 1.5rem 1.5rem 4rem; }
 .sidebar { position: sticky; top: 0; height: 100vh; width: 13rem; flex-shrink: 0; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 0.6rem; background: var(--surface); border-right: 1px solid var(--border); }
-.sidebar-head { padding: 0 0.4rem 0.75rem; }
+.sidebar-head { padding: 0 0.4rem 0.75rem; text-align: center; }
+/* Black lines in light mode, white lines in dark mode. */
+.logo { display: block; width: 5rem; height: auto; margin: 0 auto 0.4rem; }
+:root:not([data-mode='dark']) .logo-dark, :root[data-mode='dark'] .logo-light { display: none; }
 .brand { font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
-.brand-accent { color: var(--accent); }
+.brand-accent { display: block; color: var(--accent); }
 .sidebar nav { display: flex; flex-direction: column; gap: 0.15rem; flex: 1; }
 .sidebar nav a { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.6rem; border-radius: var(--radius); color: var(--muted); white-space: nowrap; }
 .sidebar nav a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }
@@ -134,6 +137,15 @@ a.button:hover { text-decoration: none; }
 .phrases li > div { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
 .phrases code { font-size: 1.1rem; overflow-wrap: anywhere; white-space: pre-wrap; user-select: all; }
 .phrases code b { font-weight: 400; color: var(--accent); }
+/* Golden angle: blue, orange, green, purple, olive... any two neighbours are far apart. */
+.phrases .language {
+  text-decoration: underline;
+  text-decoration-color: oklch(0.6 0.17 calc(255deg + var(--language) * 137.5deg));
+  text-decoration-thickness: 3px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.25em;
+}
+:root[data-mode='dark'] .phrases .language { text-decoration-color: oklch(0.75 0.15 calc(255deg + var(--language) * 137.5deg)); }
 .phrases button { flex: none; min-width: 5.5rem; }
 
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.5rem; }
@@ -141,6 +153,11 @@ a.button:hover { text-decoration: none; }
 .field > span:first-child { font-weight: 600; }
 .field > .toolbar, .field > input { width: 100%; }
 .field code { overflow-wrap: anywhere; }
+.modes { grid-column: 1 / -1; justify-items: stretch; }
+.mode { display: grid; grid-template-columns: auto 13rem minmax(0, 1fr); gap: 0.1rem 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.mode.active { border-color: var(--accent); background: var(--accent-soft); }
+.mode code b { font-weight: 400; color: var(--accent); }
+.language-mix { margin: 1rem 0; }
 .stepper { display: flex; align-items: center; gap: 0.5rem; }
 .stepper output { min-width: 2rem; text-align: center; font-variant-numeric: tabular-nums; }
 .stepper button { width: 2.2rem; padding: 0.45rem 0; }
@@ -179,11 +196,15 @@ tr:last-child td { border-bottom: none; }
 @media (max-width: 700px) {
   .layout { flex-direction: column; }
   .sidebar { position: static; height: auto; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0.5rem; border-right: none; border-bottom: 1px solid var(--border); }
-  .sidebar-head { flex: 1; padding: 0 0.4rem; }
+  .sidebar-head { flex: 1; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.4rem; }
+  .logo { width: 2.4rem; margin: 0; }
+  .brand-accent { display: inline; }
   .sidebar nav { order: 3; flex: 1 0 100%; flex-direction: row; }
   .sidebar nav a { gap: 0.4rem; }
   .sidebar-credit { display: none; }
   .content { padding: 1rem 1rem 3rem; }
   .options { grid-template-columns: minmax(0, 1fr); }
+  .mode { grid-template-columns: auto minmax(0, 1fr); }
+  .mode > :last-child { grid-column: 2; }
   .segmented button { padding: 0.4rem 0.55rem; }
 }
