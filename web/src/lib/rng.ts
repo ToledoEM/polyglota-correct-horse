@@ -8,17 +8,41 @@ export const localBytes: Bytes = (count) => crypto.getRandomValues(new Uint8Arra
 export class OutOfBytes extends Error {}
 
 /**
+ * Remote bytes not used yet, in memory only. Each one is handed out once: with a
+ * weak local source, reuse would tie passphrases to each other.
+ */
+export class Reserve {
+  private left = new Uint8Array()
+
+  get size(): number {
+    return this.left.length
+  }
+
+  add(bytes: Uint8Array): void {
+    const all = new Uint8Array(this.left.length + bytes.length)
+    all.set(this.left)
+    all.set(bytes, this.left.length)
+    this.left = all
+  }
+
+  take(count: number): Uint8Array {
+    if (count > this.left.length) throw new OutOfBytes()
+    const out = this.left.slice(0, count)
+    this.left.fill(0, 0, count)
+    this.left = this.left.subarray(count)
+    return out
+  }
+}
+
+/**
  * Remote bytes XORed with local ones. Knowing either half alone says nothing
- * about the result. Throws OutOfBytes when the remote half is used up, so a
+ * about the result. The reserve throws OutOfBytes when it is used up, so a
  * passphrase never silently falls back to one source.
  */
-export function mixedBytes(remote: Uint8Array, local: Bytes = localBytes): Bytes {
-  let used = 0
+export function mixedBytes(remote: Reserve, local: Bytes = localBytes): Bytes {
   return (count) => {
-    if (used + count > remote.length) throw new OutOfBytes()
-    const out = local(count).map((byte, i) => byte ^ remote[used + i])
-    used += count
-    return out
+    const far = remote.take(count)
+    return local(count).map((byte, i) => byte ^ far[i])
   }
 }
 

@@ -5,7 +5,7 @@ import { ResultList, StrengthTiles, type Result } from './components/ResultList'
 import { SettingsPage } from './components/SettingsPage'
 import { Sidebar, type Page } from './components/Sidebar'
 import { fetchConfig, fetchRandomBytes, type Config } from './lib/api'
-import { generateBatch } from './lib/batch'
+import { generateBatch, type Remote } from './lib/batch'
 import { entropy } from './lib/entropy'
 import { textOf, type Part } from './lib/generate'
 import {
@@ -19,6 +19,7 @@ import {
 import { managerAddress } from './lib/managers'
 import { problem, type Options } from './lib/options'
 import { balanceLists, joinLanguages, type Pool } from './lib/pool'
+import { Reserve } from './lib/rng'
 import { loadApiKey, loadSettings, saveApiKey, saveSettings, type Settings } from './lib/settings'
 
 const OFFLINE: Config = { version: '', randomOrg: false, passwordManagerUrl: '' }
@@ -98,6 +99,15 @@ export function App() {
   const useRandomOrg = wantsRandomOrg && (config.randomOrg || apiKey !== '')
   const blocked = pool ? problem(options, pool.words.length) : null
 
+  // Another key, or switching random.org off, drops the spare bytes.
+  const remote = useMemo<Remote | undefined>(
+    () =>
+      useRandomOrg
+        ? { reserve: new Reserve(), fetch: (count) => fetchRandomBytes(count, apiKey) }
+        : undefined,
+    [useRandomOrg, apiKey],
+  )
+
   const regenerate = useCallback(async () => {
     if (!pool || problem(options, pool.words.length)) return
     const id = ++run.current
@@ -105,16 +115,16 @@ export function App() {
     let note = ''
     let phrases: Part[][]
     try {
-      phrases = await generateBatch(pool, options, useRandomOrg ? (count) => fetchRandomBytes(count, apiKey) : undefined)
+      phrases = await generateBatch(pool, options, remote)
     } catch (e) {
       note = `random.org was not used (${reason(e)}). This list uses only your browser's randomness.`
       phrases = await generateBatch(pool, options)
     }
     if (id !== run.current) return
     const list = phrases.map(textOf)
-    setResult({ phrases, list, entropy: entropy(pool, options), options, pool, note, randomOrg: useRandomOrg })
+    setResult({ phrases, list, entropy: entropy(pool, options), options, pool, note, randomOrg: remote !== undefined })
     setBusy(false)
-  }, [pool, options, useRandomOrg, apiKey])
+  }, [pool, options, remote])
 
   // Local randomness is free, so the list follows every change. random.org has
   // a daily quota: there the user presses Regenerate.
@@ -146,14 +156,6 @@ export function App() {
           <>
             <div className="page-head">
               <h1>Passphrases</h1>
-              <button
-                type="button"
-                className="primary page-head-action"
-                onClick={regenerate}
-                disabled={busy || !pool || blocked !== null}
-              >
-                Regenerate
-              </button>
             </div>
             {blocked && (
               <p className="error" role="alert">
@@ -180,6 +182,14 @@ export function App() {
                 />
               </div>
             )}
+            <button
+              type="button"
+              className="primary regenerate"
+              onClick={regenerate}
+              disabled={busy || !pool || blocked !== null}
+            >
+              Regenerate
+            </button>
             <h3>Options</h3>
             <OptionsForm options={options} onChange={setOptions} />
             <div className="section-head">

@@ -1,12 +1,13 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { generateBatch } from './batch'
+import { generateBatch, type Remote } from './batch'
 import { entropy } from './entropy'
 import { generate, generateParts } from './generate'
 import { byLanguage, type ListInfo } from './lists'
 import { DEFAULTS, problem, type Options } from './options'
 import { balanceLists, joinLanguages, mergeLists, parseList } from './pool'
-import { mixedBytes, OutOfBytes, Rng } from './rng'
+import { mixedBytes, OutOfBytes, Reserve, Rng } from './rng'
 import { parseSettings } from './settings'
 import { crackSeconds, duration, rating } from './strength'
 
@@ -146,6 +147,8 @@ describe('output shape', () => {
   })
 })
 
+const remote = (fetch: Remote['fetch']): Remote => ({ reserve: new Reserve(), fetch })
+
 describe('randomness', () => {
   it.each([3, 7, 100, 7776])('below(%i) is uniform', (n) => {
     const rng = new Rng()
@@ -165,9 +168,59 @@ describe('randomness', () => {
   })
 
   it('XORs both sources and refuses to run past the remote bytes', () => {
-    const bytes = mixedBytes(Uint8Array.of(0xff, 0x0f, 0x01), () => Uint8Array.of(0xf0, 0xf0))
+    const reserve = new Reserve()
+    reserve.add(Uint8Array.of(0xff, 0x0f, 0x01))
+    const bytes = mixedBytes(reserve, () => Uint8Array.of(0xf0, 0xf0))
     expect([...bytes(2)]).toEqual([0x0f, 0xff])
     expect(() => bytes(2)).toThrow(OutOfBytes)
+  })
+
+  it('hands out every spare byte once, in order', () => {
+    const reserve = new Reserve()
+    reserve.add(Uint8Array.of(1, 2, 3))
+    expect([...reserve.take(2)]).toEqual([1, 2])
+    reserve.add(Uint8Array.of(4, 5))
+    expect(() => reserve.take(4)).toThrow(OutOfBytes)
+    expect([...reserve.take(3)]).toEqual([3, 4, 5])
+    expect(reserve.size).toBe(0)
+  })
+
+  it('makes one request for several lists and never uses a byte twice', async () => {
+    // Large enough for two bytes per word, like the bundled lists.
+    const words = mergeLists([Array.from({ length: 7776 }, (_, i) => `w${i}`)])
+    const options: Options = { ...DEFAULTS }
+    const fetched: number[] = []
+    const taken: number[] = []
+    let requests = 0
+    const source = remote(async (n) => {
+      requests++
+      const bytes = crypto.getRandomValues(new Uint8Array(n))
+      fetched.push(...bytes)
+      return bytes
+    })
+    const take = source.reserve.take.bind(source.reserve)
+    source.reserve.take = (count) => {
+      const out = take(count)
+      taken.push(...out)
+      return out
+    }
+    for (let i = 0; i < 4; i++) await generateBatch(words, options, source)
+    expect(requests).toBe(1)
+    for (let i = 0; i < 60; i++) await generateBatch(words, options, source)
+    expect(requests).toBeGreaterThan(1)
+    expect(requests).toBeLessThanOrEqual(16)
+    // What was drawn is exactly the start of what was fetched: nothing repeated or skipped.
+    expect(taken).toEqual(fetched.slice(0, taken.length))
+    expect(taken.length + source.reserve.size).toBe(fetched.length)
+  })
+
+  it('needs random.org only when the spare bytes run low', async () => {
+    const source = remote(async (n) => crypto.getRandomValues(new Uint8Array(n)))
+    await generateBatch(pool, base, source)
+    source.fetch = () => Promise.reject(new Error('random.org asked to wait'))
+    expect(await generateBatch(pool, base, source)).toHaveLength(base.count)
+    source.reserve.take(source.reserve.size)
+    await expect(generateBatch(pool, base, source)).rejects.toThrow('asked to wait')
   })
 
   it('never returns a list when random.org data is missing', async () => {
@@ -175,10 +228,10 @@ describe('randomness', () => {
     expect(await generateBatch(pool, options)).toHaveLength(3)
     let asked = 0
     const good = (n: number) => ((asked = n), Promise.resolve(new Uint8Array(n)))
-    expect(await generateBatch(pool, options, good)).toHaveLength(3)
+    expect(await generateBatch(pool, options, remote(good))).toHaveLength(3)
     expect(asked).toBeGreaterThan(9)
-    await expect(generateBatch(pool, options, async () => new Uint8Array(2))).rejects.toThrow()
-    await expect(generateBatch(pool, options, () => Promise.reject(new Error('x')))).rejects.toThrow()
+    await expect(generateBatch(pool, options, remote(async () => new Uint8Array(2)))).rejects.toThrow()
+    await expect(generateBatch(pool, options, remote(() => Promise.reject(new Error('x'))))).rejects.toThrow()
   })
 
   it('needs one request even for the largest settings', async () => {
@@ -186,7 +239,7 @@ describe('randomness', () => {
     const options: Options = { ...base, words: 12, count: 10, caps: 'random', mode: 'random' }
     const zeros = async (n: number) => new Uint8Array(n)
     for (const big of [mergeLists([list('w')]), balanceLists([[list('w')], [list('v')], [list('u')]])]) {
-      for (let i = 0; i < 20; i++) expect(await generateBatch(big, options, zeros)).toHaveLength(10)
+      for (let i = 0; i < 20; i++) expect(await generateBatch(big, options, remote(zeros))).toHaveLength(10)
     }
   })
 
@@ -257,9 +310,10 @@ describe('lists', () => {
   it('reads every bundled list completely', () => {
     const index = JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'))
     expect(index.length).toBeGreaterThan(20)
-    for (const { id, words } of index) {
-      const parsed = parseList(readFileSync(new URL(`${id}.txt`, dir), 'utf8'))
-      expect([id, parsed.length]).toEqual([id, words])
+    for (const { id, words, sha256 } of index) {
+      const data = readFileSync(new URL(`${id}.txt`, dir))
+      expect([id, parseList(data.toString()).length]).toEqual([id, words])
+      expect([id, createHash('sha256').update(data).digest('hex')]).toEqual([id, sha256])
     }
   })
 })
