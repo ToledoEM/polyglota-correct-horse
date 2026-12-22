@@ -14,4 +14,4 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [SemVer]
 - Copy, copy all, `.txt` download and a configurable password manager button.
 - Seven themes, in light, dark or system mode, and optional underlines in a colour per language.
 - Horse logo in light and dark versions, for the app, the browser tab and the add-on.
-- Docker image and Home Assistant add-on with ingress.
+- Docker image and Home Assistant add-on with ingress, both signed with Cosign.

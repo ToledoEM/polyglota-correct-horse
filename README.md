@@ -7,6 +7,8 @@
 
 # polyglota correct horse
 
+Talking more than one language is a superpower, use it.
+
 A self-hosted passphrase generator based on [XKCD 936](https://xkcd.com/936/) ("correct horse battery staple"), with word lists in 22 languages. Run it in Docker or as a Home Assistant add-on.
 
 - Pick from 25 word lists or import your own `.txt`. When you mix languages, you can weight them by list size or give each an equal share.
@@ -35,7 +37,9 @@ Set them in `.env` (see `.env.example`).
 
 ## Run in Home Assistant
 
-1. Go to Settings > Apps > App store > ⋮ > Repositories and add `https://github.com/ToledoEM/polyglota-correct-horse`.
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FToledoEM%2Fpolyglota-correct-horse%23release)
+
+1. Use the button, or go to Settings > Apps > App store > ⋮ > Repositories and add `https://github.com/ToledoEM/polyglota-correct-horse#release`. Keep `#release` at the end: that branch only has published versions.
 2. Install **polyglota correct horse** and start it.
 3. Open it from the sidebar. It uses ingress, so it needs no open port.
 
@@ -62,7 +66,7 @@ For a second opinion, turn on [zxcvbn-ts](https://github.com/zxcvbn-ts/zxcvbn) u
 
 ## Randomness
 
-By default the numbers come from the browser's `crypto.getRandomValues`. Under Settings you can mix in numbers from random.org. The app asks for your API key and checks it, then keeps it in your browser. The browser sends the key only to your server, which uses it to call random.org and does not store it. If you set a key on the server instead, it works for everyone who opens the app.
+By default the numbers come from the browser's `crypto.getRandomValues`. Under Settings you can mix in numbers from random.org. This needs an API key: register at [api.random.org/dashboard](https://api.random.org/dashboard) to get one. The app asks for your key and checks it, then keeps it in your browser. The browser sends the key only to your server, which uses it to call random.org and does not store it. If you set a key on the server instead, it works for everyone who opens the app.
 
 Either way, the browser combines the random.org numbers with its own (XOR), so neither random.org nor the server can work out a passphrase. One request covers several lists: the page keeps the spare numbers in memory, uses each one once and loses them when you reload. If random.org fails, the page says so and uses the browser alone.
 
@@ -138,6 +142,7 @@ Everything runs in Docker.
 ```sh
 docker build --target web-test .      # lint and test the UI
 docker build --target server-test .   # lint and test the server
+docker build --target ha-addon --build-arg BUILD_VERSION=0.1.0 -t pch-ha-addon:dev . && scripts/smoke_addon.sh pch-ha-addon:dev   # run the Home Assistant image like Supervisor does
 docker run --rm -v "$PWD:/w" -w /w python:3.15-slim-bookworm python scripts/test_wordlists.py   # test the word list checks
 ```
 
