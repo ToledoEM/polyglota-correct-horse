@@ -14,6 +14,8 @@ export default defineConfig({
   server: { proxy: { '/api': 'http://127.0.0.1:8087' } },
   test: {
     environment: 'node',
+    // Some tests count every possible output, which is slow in CI with coverage on.
+    testTimeout: 60_000,
     // Every source file counts, also those without a test.
     coverage: { include: ['src/**/*.{ts,tsx}'], reporter: ['text', 'lcovonly'] },
   },
