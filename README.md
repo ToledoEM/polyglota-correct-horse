@@ -119,6 +119,9 @@ The signature shows that the lists have not changed since the maintainer signed 
 
 Use a UTF-8 `.txt` file with one word per line, plain or dice-numbered (`11111 word`), up to 5 MB. The app skips duplicates, lines starting with `#` and entries that are not plain words. The list stays in your browser.
 
+- To build a list from your own words, see [Make a custom word list](CUSTOM-WORDLIST.md).
+- For lists in other languages, see Arnold Reinhold's [Diceware-word-lists](https://github.com/agreinhold/Diceware-word-lists). Download a plain-text list with one word per line, rename it if its name doesn't end in `.txt`, and import it. PDF and HTML files and lists with extra columns don't work. The repo states no licence.
+
 ### Make a list for another language
 
 1. Start from a word frequency list with an open licence.
