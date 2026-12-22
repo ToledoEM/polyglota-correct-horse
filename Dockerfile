@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # --- UI: lint + tests ---   docker build --target web-test .
-FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS web-deps
+# The UI is the same for every architecture, so build it without emulation.
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS web-deps
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -45,8 +46,8 @@ CMD ["python", "-m", "app"]
 
 # --- Home Assistant add-on ---   docker build --target ha-addon .
 FROM runtime AS ha-addon
-ARG BUILD_VERSION=0.1.0
-LABEL io.hass.type="addon" \
+ARG BUILD_VERSION=dev
+LABEL io.hass.type="app" \
       io.hass.version="${BUILD_VERSION}" \
       io.hass.arch="aarch64|amd64"
 COPY polyglota_correct_horse/addon-entrypoint.py /addon-entrypoint.py

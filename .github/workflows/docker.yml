@@ -1,8 +1,9 @@
 name: Docker images
 
-# A push to `release` (merged PR from main) publishes both images as <version>
-# and :latest, tags v<version> and creates a GitHub release. A version that is
-# already tagged fails the run: bump it first.
+# A push to `release` (merged PR from main) runs all tests, publishes both images
+# as <version> and :latest, signs them, and checks that anyone can pull and run
+# them. Only then it tags v<version> and creates a GitHub release. A version that
+# is already tagged fails the run: bump it first.
 on:
   push:
     branches: [release]
@@ -38,19 +39,31 @@ jobs:
             echo "::error::versions differ: pyproject $version, main.py $app, package.json $web, add-on $addon"
             exit 1
           fi
+          if ! grep -q "^## \[$version\] - 2" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md needs a dated section: ## [$version] - YYYY-MM-DD"
+            exit 1
+          fi
           if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
             echo "::error::v$version is already released; bump the version on main, then merge to release"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+  tests:
+    name: Tests
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
   publish:
     name: ${{ matrix.target }}
-    needs: version
+    needs: [version, tests]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
+      id-token: write # Cosign signs with the identity of this workflow
     strategy:
       matrix:
         include:
@@ -67,7 +80,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           target: ${{ matrix.target }}
@@ -82,10 +97,52 @@ jobs:
             ${{ matrix.image }}:latest
           provenance: false
           push: true
+      - name: Sign
+        env:
+          IMAGE: ${{ matrix.image }}@${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE"
+
+  # No login here: this is what Home Assistant can see.
+  verify:
+    name: Verify (${{ matrix.runner }})
+    needs: [version, publish]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      APP: ghcr.io/toledoem/polyglota-correct-horse
+      ADDON: ghcr.io/toledoem/polyglota-correct-horse-addon
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Pull without login
+        run: |
+          for image in "$APP" "$ADDON"; do
+            if ! docker pull "$image:$VERSION"; then
+              echo "::error::Cannot pull $image. If the package is private, open it on GitHub, set Package settings > Change visibility to public, then re-run the failed jobs."
+              exit 1
+            fi
+          done
+      - name: Check signatures
+        run: |
+          for image in "$APP" "$ADDON"; do
+            cosign verify "$image:$VERSION" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker.yml@refs/heads/release"
+          done
+      - name: Run it like Supervisor does
+        env:
+          REQUIRE_APPARMOR: "1"
+        run: scripts/smoke_addon.sh "$ADDON:$VERSION"
 
   release:
     name: Tag and GitHub Release
-    needs: [version, publish]
+    needs: [version, verify]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

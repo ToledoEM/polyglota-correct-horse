@@ -15,7 +15,8 @@ profile polyglota_correct_horse flags=(attach_disconnected,mediate_deleted) {
   capability setgid,
   # docker-init stops the server, which runs as another user.
   capability kill,
-  signal (send, receive) peer=polyglota_correct_horse,
+  # Supervisor renames this profile, so do not write its name here.
+  signal (send, receive) peer=@{profile_name},
 
   / r,
   /** rm,
