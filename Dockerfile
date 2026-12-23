@@ -9,7 +9,8 @@ RUN npm ci --no-audit --no-fund
 COPY web/ ./
 
 FROM web-deps AS web-test
-RUN npm run lint && npm test
+# Leaves coverage/lcov.info in the image for CI.
+RUN npm run lint && npm test -- --coverage
 
 FROM web-deps AS web-build
 RUN npm run build
@@ -24,7 +25,8 @@ RUN uv sync --frozen --no-dev
 FROM server-deps AS server-test
 RUN uv sync --frozen
 COPY server/ ./
-RUN uv run ruff check . && uv run ruff format --check . && uv run pytest
+RUN uv run ruff check . && uv run ruff format --check . \
+    && uv run pytest --cov=app --cov-report=term --cov-report=lcov:coverage/lcov.info
 
 # --- Runtime ---
 FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS runtime

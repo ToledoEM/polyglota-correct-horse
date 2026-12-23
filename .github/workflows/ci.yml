@@ -54,7 +54,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 scripts/build_wordlists.py --check
-      - run: python3 scripts/test_wordlists.py
+      - name: Test the scripts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          pip install --quiet coverage==7.18.0
+          python -m coverage run scripts/test_wordlists.py
+          python -m coverage run --append scripts/test_entrypoint.py
+          python -m coverage lcov -o lcov.info --include='scripts/build_wordlists.py,polyglota_correct_horse/*.py'
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        if: github.ref != 'refs/heads/release'
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info
+          disable_search: true
+          flags: scripts
       - name: Add-on changelog matches
         run: cmp CHANGELOG.md polyglota_correct_horse/CHANGELOG.md
       - uses: frenck/action-addon-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21.3
@@ -94,7 +108,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [web-test, server-test, runtime]
+        include:
+          - target: web-test
+            source: web
+          - target: server-test
+            source: server
+          - target: runtime
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -106,6 +125,23 @@ jobs:
           load: true
           cache-from: type=gha,scope=${{ matrix.target }}
           cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+      # A release runs the same commit again, so only main and pull requests report.
+      - name: Get the coverage report
+        if: matrix.source && github.ref != 'refs/heads/release'
+        env:
+          SOURCE: ${{ matrix.source }}
+        run: |
+          report=$(docker run --rm pch:ci cat coverage/lcov.info)
+          printf '%s\n' "$report" | sed "s|^SF:|SF:$SOURCE/|" > lcov.info
+          # Each path must exist in the repo, or Codecov drops the file.
+          sed -n 's/^SF://p' lcov.info | xargs ls
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        if: matrix.source && github.ref != 'refs/heads/release'
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info
+          disable_search: true
+          flags: ${{ matrix.source }}
       - name: Smoke test
         if: matrix.target == 'runtime'
         run: |

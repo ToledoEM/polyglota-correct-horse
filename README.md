@@ -7,12 +7,18 @@
 
 # polyglota correct horse
 
-Talking more than one language is a superpower, use it.
+[![CI](https://github.com/ToledoEM/polyglota-correct-horse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ToledoEM/polyglota-correct-horse/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/ToledoEM/polyglota-correct-horse/graph/badge.svg)](https://codecov.io/gh/ToledoEM/polyglota-correct-horse)
+[![Release](https://img.shields.io/github/v/release/ToledoEM/polyglota-correct-horse)](https://github.com/ToledoEM/polyglota-correct-horse/releases/latest)
+[![License](https://img.shields.io/github/license/ToledoEM/polyglota-correct-horse)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/ToledoEM/polyglota-correct-horse)](https://github.com/ToledoEM/polyglota-correct-horse/commits/main)
+
+<p align="center"><strong>You speak more than one language. Your passphrase should too.</strong></p>
 
 A self-hosted passphrase generator based on [XKCD 936](https://xkcd.com/936/) ("correct horse battery staple"), with word lists in 22 languages. Run it in Docker or as a Home Assistant add-on.
 
 - Pick from 25 word lists or import your own `.txt`. When you mix languages, you can weight them by list size or give each an equal share.
-- Set the number of words, the separator, capitals and symbols. There is also a math style: `word1+word2+(word3/word4)^3=word5`.
+- Set the number of words, the separator, capitals and symbols. There is also a math style, with a new layout each time: `MOD(word1,word2)*word3=word4-word5`.
 - See the entropy of your settings and how long it would take to try all combinations.
 - Copy the passphrases or download them as `.txt`, then open your password manager from the same page.
 - Choose one of seven themes, in light or dark. Under Settings you can underline each word in a colour for its language; copied text stays plain.
@@ -52,7 +58,7 @@ The entropy figure assumes an attacker who knows your word lists and all your se
 | Separator only | 0 |
 | Separator and two symbols | `log2(g(g-1)/2 · k²)` |
 | Random symbols | `g · log2(k + k²)` |
-| Math | from the operators, bracket position, exponent and optional number |
+| Math, `m` words | `log2(L) + 2(m-2)`, for `L` ways to place the `=`, brackets and functions. The optional number counts as one more word in `m` and adds `log2(99m)` |
 
 If you select two or more languages, the Word lists page shows a **Language mix** switch. The default, "By list size", gives every word the same chance. That yields the most entropy, but a bigger list turns up more often.
 
@@ -145,7 +151,7 @@ Everything runs in Docker.
 ```sh
 docker build --target web-test .      # lint and test the UI
 docker build --target server-test .   # lint and test the server
-docker build --target ha-addon --build-arg BUILD_VERSION=0.1.0 -t pch-ha-addon:dev . && scripts/smoke_addon.sh pch-ha-addon:dev   # run the Home Assistant image like Supervisor does
+docker build --target ha-addon --build-arg BUILD_VERSION=0.1.1 -t pch-ha-addon:dev . && scripts/smoke_addon.sh pch-ha-addon:dev   # run the Home Assistant image like Supervisor does
 docker run --rm -v "$PWD:/w" -w /w python:3.15-slim-bookworm python scripts/test_wordlists.py   # test the word list checks
 ```
 

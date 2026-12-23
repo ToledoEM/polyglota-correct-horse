@@ -1,7 +1,7 @@
 {
   "name": "polyglota-correct-horse",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
@@ -24,6 +24,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",

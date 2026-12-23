@@ -1,7 +1,7 @@
 import { Field, Segmented, Stepper } from './controls'
 import { Phrase } from './ResultList'
 import { example } from '../lib/example'
-import { CAPS, DEFAULTS, LIMITS, MAX_SEPARATOR, type Caps, type Mode, type Options } from '../lib/options'
+import { CAPS, DEFAULTS, LIMITS, MAX_NUMBER, MAX_SEPARATOR, type Caps, type Mode, type Options } from '../lib/options'
 
 const MODES = [
   ['none', 'Separator only'],
@@ -115,14 +115,14 @@ export function OptionsForm(props: { options: Options; onChange: (options: Optio
       )}
 
       {options.mode === 'math' && (
-        <Field label="Number">
+        <Field label="Number" hint="Goes before or after any word, chosen at random.">
           <label className="check">
             <input
               type="checkbox"
               checked={options.mathNumber}
               onChange={(event) => set({ mathNumber: event.target.checked })}
             />
-            Add a number from 0 to 99
+            Add a number from 1 to {MAX_NUMBER}
           </label>
         </Field>
       )}

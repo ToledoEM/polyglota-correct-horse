@@ -12,5 +12,15 @@ export default defineConfig({
     assetsInlineLimit: 0,
   },
   server: { proxy: { '/api': 'http://127.0.0.1:8087' } },
-  test: { environment: 'node' },
+  test: {
+    environment: 'node',
+    // Some tests count every possible output, which is slow in CI with coverage on.
+    testTimeout: 60_000,
+    coverage: {
+      // Logic only. The screens and these two files need a browser: not tested, on purpose.
+      include: ['src/lib/**/*.ts'],
+      exclude: ['src/lib/clipboard.ts', 'src/lib/theme.ts'],
+      reporter: ['text', 'lcovonly'],
+    },
+  },
 })

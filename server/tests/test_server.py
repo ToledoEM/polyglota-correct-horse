@@ -1,8 +1,10 @@
 import json
 import logging
+import runpy
 
 import httpx
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -111,6 +113,13 @@ def test_refused_key_is_explained(static):
     assert KEY not in response.text
 
 
+def test_error_code_from_random_org_is_not_repeated(static):
+    odd = make(lambda r: httpx.Response(200, json={"error": {"code": "<b>odd</b>"}}))
+    response = app_client(static, odd).post("/api/random", json={"count": 1})
+    assert response.status_code == 502
+    assert response.json() == {"error": "random.org refused the request"}
+
+
 def test_number_of_keys_in_memory_is_limited():
     made = []
     sources = Sources("", lambda key: made.append(key) or object())
@@ -158,7 +167,7 @@ def test_rate_limit():
         source.bytes(1)
     with pytest.raises(RandomOrgError) as error:
         source.bytes(1)
-    assert error.value.status == 429
+    assert error.value.reason == "rate"
     clock.now += 61
     assert source.bytes(1) == [0]
 
@@ -190,6 +199,9 @@ def boom(request):
 
 BAD_DATA = answer(4)
 BAD_DATA["result"]["random"]["data"] = [1, 2, 300, 4]
+# In Python True is also an int, but it is not a random byte.
+BOOLEANS = answer(4)
+BOOLEANS["result"]["random"]["data"] = [True, False, True, True]
 
 
 @pytest.mark.parametrize(
@@ -203,6 +215,8 @@ BAD_DATA["result"]["random"]["data"] = [1, 2, 300, 4]
         lambda r: httpx.Response(200, json={"result": {}}),
         lambda r: httpx.Response(200, json=answer(3)),
         lambda r: httpx.Response(200, json=BAD_DATA),
+        lambda r: httpx.Response(200, json=BOOLEANS),
+        lambda r: httpx.Response(200, json={"error": KEY}),
     ],
 )
 def test_failures_are_clean_and_do_not_leak(static, caplog, handler):
@@ -223,3 +237,113 @@ def test_settings(tmp_path):
         Settings.from_env({"RANDOM_ORG_API_KEY": "label: value"})
     with pytest.raises(ValueError, match="http"):
         Settings.from_env({"PASSWORD_MANAGER_URL": "javascript:alert(1)"})
+
+
+@pytest.mark.parametrize(
+    "result", [None, {}, {"requestsLeft": 9}, {"requestsLeft": KEY, "bitsLeft": 80}]
+)
+def test_bad_usage_answer_does_not_leak(static, result):
+    source = make(lambda r: httpx.Response(200, json={"result": result}))
+    response = app_client(static, source).post("/api/random/usage")
+    assert response.status_code == 502
+    assert response.json() == {"error": "unexpected answer from random.org"}
+
+
+@pytest.mark.parametrize("count", [0, MAX_BYTES + 1])
+def test_client_checks_the_size_before_it_calls(count):
+    with pytest.raises(RandomOrgError) as error:
+        make(boom).bytes(count)
+    assert error.value.reason == "count"
+
+
+def test_usage_still_works_when_the_quota_is_used_up():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content)["method"] == "getUsage":
+            return httpx.Response(200, json={"result": {"requestsLeft": 0, "bitsLeft": 0}})
+        return httpx.Response(200, json=answer(1, bits_left=0))
+
+    source = make(handler)
+    source.bytes(1)
+    with pytest.raises(RandomOrgError, match="quota"):
+        source.bytes(1)
+    assert source.usage() == {"requestsLeft": 0, "bitsLeft": 0}
+
+
+def test_one_key_does_not_block_another():
+    def client_for(key: str) -> RandomOrg:
+        return make(lambda r: httpx.Response(200, json=answer(1, delay=60_000)))
+
+    sources = Sources(KEY, client_for)
+    sources.get().bytes(1)
+    with pytest.raises(RandomOrgError, match="wait"):
+        sources.get().bytes(1)
+    assert sources.get(OWN_KEY).bytes(1) == [0]
+
+
+def test_caching(static):
+    (static / "assets").mkdir()
+    (static / "assets" / "app.js").write_text("1")
+    client = app_client(static, make(echo))
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert client.get("/api/config").headers["cache-control"] == "no-store"
+    random = client.post("/api/random", json={"count": 1})
+    assert random.headers["cache-control"] == "no-store"
+    # Built files have a hash in their name, so the browser may keep them.
+    assert "cache-control" not in client.get("/assets/app.js").headers
+
+
+def test_refused_client_gets_the_security_headers_and_no_api(static):
+    client = app_client(static, make(echo), allowed_clients=frozenset({"1.2.3.4"}))
+    for response in (client.get("/api/config"), client.post("/api/random", json={"count": 1})):
+        assert response.status_code == 403
+        assert response.text == "Forbidden"
+        assert "default-src 'none'" in response.headers["content-security-policy"]
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/../pyproject.toml"])
+def test_nothing_else_is_served(static, path):
+    assert app_client(static).get(path).status_code == 404
+
+
+def test_settings_from_the_environment():
+    defaults = Settings.from_env({})
+    assert str(defaults.static_dir) == "/app/web"
+    assert defaults.random_org_key == defaults.password_manager_url == ""
+    assert defaults.allowed_clients == frozenset()
+    settings = Settings.from_env(
+        {
+            "RANDOM_ORG_API_KEY": f" {KEY} ",
+            "RANDOM_ORG_API_KEY_FILE": "/does/not/exist",
+            "PASSWORD_MANAGER_URL": "https://vault.example/#/login",
+            "ALLOWED_CLIENTS": "172.30.32.2, 127.0.0.1,",
+        }
+    )
+    assert settings.random_org_key == KEY
+    assert settings.password_manager_url == "https://vault.example/#/login"
+    assert settings.allowed_clients == {"172.30.32.2", "127.0.0.1"}
+
+
+@pytest.mark.parametrize("url", ["vault.example", "https://", "file:///etc/passwd"])
+def test_settings_refuse_other_addresses(url):
+    with pytest.raises(ValueError, match="PASSWORD_MANAGER_URL"):
+        Settings.from_env({"PASSWORD_MANAGER_URL": url})
+
+
+@pytest.mark.parametrize(
+    ("env", "host", "port"),
+    [({}, "0.0.0.0", 8000), ({"HOST": "127.0.0.1", "PORT": "9000"}, "127.0.0.1", 9000)],  # noqa: S104
+)
+def test_start(static, monkeypatch, env, host, port):
+    started = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: started.update(options, app=app))
+    for name in ("HOST", "PORT"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in {"STATIC_DIR": str(static), **env}.items():
+        monkeypatch.setenv(name, value)
+    runpy.run_module("app", run_name="__main__")
+    assert (started["host"], started["port"]) == (host, port)
+    # With proxy headers a client could pretend to be the Home Assistant proxy.
+    assert started["proxy_headers"] is False
+    # The access log would hold the address of everyone who opens the page.
+    assert started["access_log"] is False
+    assert TestClient(started["app"]).get("/api/health").json()["status"] == "ok"

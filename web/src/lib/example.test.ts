@@ -21,8 +21,12 @@ describe('examples follow the options', () => {
   })
 
   it('writes math with and without the number', () => {
-    expect(show({ mode: 'math' })).toMatch(/^[a-z(]+[-+*/][a-z()]+(\)\^[2-9])?[-+*/][a-z]+(\)\^[2-9])?=staple$/)
-    expect(show({ mode: 'math', mathNumber: true })).toMatch(/[-+*/]\d{1,2}=staple$/)
+    const plain = show({ mode: 'math' })!
+    expect(plain.match(/[a-z]+/g)).toEqual(['correct', 'horse', 'battery', 'staple'])
+    expect(plain).toMatch(/^[^=]+=[^=]+$/)
+    expect(plain).toMatch(/(MOD|DIV|MIN|MAX)\(/)
+    expect(plain).not.toMatch(/\d/)
+    expect(show({ mode: 'math', mathNumber: true })!.match(/\d+/g)).toHaveLength(1)
   })
 
   it('is the same every time, and null without usable symbols', () => {
