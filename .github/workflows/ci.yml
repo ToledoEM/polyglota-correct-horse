@@ -56,10 +56,12 @@ jobs:
       - run: python3 scripts/build_wordlists.py --check
       - name: Test the scripts
         run: |
-          pipx install coverage==7.18.0
-          coverage run scripts/test_wordlists.py
-          coverage run --append scripts/test_entrypoint.py
-          coverage lcov -o lcov.info --include='scripts/build_wordlists.py,polyglota_correct_horse/*.py'
+          python3 -m venv "$RUNNER_TEMP/venv"
+          . "$RUNNER_TEMP/venv/bin/activate"
+          pip install --quiet coverage==7.18.0
+          python -m coverage run scripts/test_wordlists.py
+          python -m coverage run --append scripts/test_entrypoint.py
+          python -m coverage lcov -o lcov.info --include='scripts/build_wordlists.py,polyglota_correct_horse/*.py'
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         if: github.ref != 'refs/heads/release'
         with:
