@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from .random_org import FAILURES, MAX_BYTES, RandomOrg, RandomOrgError, Sources
 from .settings import Settings
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # The user's own key, typed in the browser. Without it the server's key is used.
 KEY_HEADER = "X-Random-Org-Key"
