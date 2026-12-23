@@ -23,12 +23,28 @@ KEY_FORMAT = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 log = logging.getLogger("uvicorn.error")
 
 
-class RandomOrgError(Exception):
-    """Message is safe to show: it never contains the key or random data."""
+# Everything a client can be told, with the HTTP status. Fixed texts, so an answer
+# can never contain the key, random data or words from random.org.
+FAILURES = {
+    "wait": ("random.org asked to wait", 429),
+    "rate": ("too many requests", 429),
+    "quota": ("random.org quota used up", 429),
+    "count": (f"count must be between 1 and {MAX_BYTES}", 422),
+    "unreachable": ("random.org is not reachable", 502),
+    "unexpected": ("unexpected answer from random.org", 502),
+    "refused": ("random.org refused the request", 502),
+    "key-refused": ("random.org does not accept this API key", 400),
+    "key-format": ("this is not a random.org API key", 422),
+    "key-missing": ("random.org needs an API key", 401),
+}
 
-    def __init__(self, message: str, status: int = 502, retry_after: float = 0) -> None:
-        super().__init__(message)
-        self.status = status
+
+class RandomOrgError(Exception):
+    """`reason` is a key of FAILURES."""
+
+    def __init__(self, reason: str, retry_after: float = 0) -> None:
+        super().__init__(reason)
+        self.reason = reason
         self.retry_after = retry_after
 
 
@@ -52,24 +68,22 @@ class RandomOrg:
         now = self._clock()
         with self._lock:
             if now < self._not_before:
-                raise RandomOrgError("random.org asked to wait", 429, self._not_before - now)
+                raise RandomOrgError("wait", self._not_before - now)
             self._recent = [t for t in self._recent if now - t < 60]
             if len(self._recent) >= MAX_PER_MINUTE:
-                raise RandomOrgError("too many requests", 429, 60 - (now - self._recent[0]))
+                raise RandomOrgError("rate", 60 - (now - self._recent[0]))
             # The quota refills daily, so an exhausted one is retried every 10 minutes.
             if (
                 self._bits_left is not None
                 and self._bits_left < count * 8
                 and now - self._quota_checked < 600
             ):
-                raise RandomOrgError(
-                    "random.org quota used up", 429, 600 - (now - self._quota_checked)
-                )
+                raise RandomOrgError("quota", 600 - (now - self._quota_checked))
             self._recent.append(now)
 
     def bytes(self, count: int) -> list[int]:
         if not 1 <= count <= MAX_BYTES:
-            raise RandomOrgError(f"count must be between 1 and {MAX_BYTES}", 422)
+            raise RandomOrgError("count")
         self._reserve(count)
         params = {"n": count, "min": 0, "max": 255, "replacement": True}
         return self._parse(self._call("generateIntegers", params), count)
@@ -85,7 +99,7 @@ class RandomOrg:
                 "bitsLeft": int(result["bitsLeft"]),
             }
         except (KeyError, TypeError, ValueError):
-            raise RandomOrgError("unexpected answer from random.org") from None
+            raise RandomOrgError("unexpected") from None
 
     def _call(self, method: str, params: dict) -> dict:
         params = {"apiKey": self._key, **params}
@@ -97,16 +111,16 @@ class RandomOrg:
         except (httpx.HTTPError, ValueError) as error:
             # Only the type: the exception text can quote the request.
             log.warning("random.org request failed: %s", type(error).__name__)
-            raise RandomOrgError("random.org is not reachable") from None
+            raise RandomOrgError("unreachable") from None
         if not isinstance(payload, dict):
-            raise RandomOrgError("unexpected answer from random.org")
+            raise RandomOrgError("unexpected")
         if payload.get("error"):
             error = payload["error"]
             code = error.get("code") if isinstance(error, dict) else None
             log.warning("random.org returned error code %s", code)
             if code in (400, 401):
-                raise RandomOrgError("random.org does not accept this API key", 400)
-            raise RandomOrgError(f"random.org refused the request (code {code})")
+                raise RandomOrgError("key-refused")
+            raise RandomOrgError("refused")
         return payload
 
     def _parse(self, payload: dict, count: int) -> list[int]:
@@ -116,14 +130,14 @@ class RandomOrg:
             delay = float(result["advisoryDelay"]) / 1000
             bits_left = int(result["bitsLeft"])
         except (KeyError, TypeError, ValueError):
-            raise RandomOrgError("unexpected answer from random.org") from None
+            raise RandomOrgError("unexpected") from None
         valid = (
             isinstance(data, list)
             and len(data) == count
             and all(type(value) is int and 0 <= value <= 255 for value in data)
         )
         if not valid:
-            raise RandomOrgError("unexpected answer from random.org")
+            raise RandomOrgError("unexpected")
         now = self._clock()
         with self._lock:
             self._not_before = max(self._not_before, now + delay)
@@ -150,10 +164,10 @@ class Sources:
 
     def get(self, key: str = "") -> RandomOrg:
         if key and not KEY_FORMAT.fullmatch(key):
-            raise RandomOrgError("this is not a random.org API key", 422)
+            raise RandomOrgError("key-format")
         key = key or self._server_key
         if not key:
-            raise RandomOrgError("random.org needs an API key", 401)
+            raise RandomOrgError("key-missing")
         with self._lock:
             if key not in self._clients:
                 self._clients[key] = self._make(key)

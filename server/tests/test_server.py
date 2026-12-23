@@ -113,6 +113,13 @@ def test_refused_key_is_explained(static):
     assert KEY not in response.text
 
 
+def test_error_code_from_random_org_is_not_repeated(static):
+    odd = make(lambda r: httpx.Response(200, json={"error": {"code": "<b>odd</b>"}}))
+    response = app_client(static, odd).post("/api/random", json={"count": 1})
+    assert response.status_code == 502
+    assert response.json() == {"error": "random.org refused the request"}
+
+
 def test_number_of_keys_in_memory_is_limited():
     made = []
     sources = Sources("", lambda key: made.append(key) or object())
@@ -160,7 +167,7 @@ def test_rate_limit():
         source.bytes(1)
     with pytest.raises(RandomOrgError) as error:
         source.bytes(1)
-    assert error.value.status == 429
+    assert error.value.reason == "rate"
     clock.now += 61
     assert source.bytes(1) == [0]
 
@@ -246,7 +253,7 @@ def test_bad_usage_answer_does_not_leak(static, result):
 def test_client_checks_the_size_before_it_calls(count):
     with pytest.raises(RandomOrgError) as error:
         make(boom).bytes(count)
-    assert error.value.status == 422
+    assert error.value.reason == "count"
 
 
 def test_usage_still_works_when_the_quota_is_used_up():
