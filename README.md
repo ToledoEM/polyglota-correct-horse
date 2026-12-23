@@ -33,6 +33,8 @@ docker compose up -d --build
 
 Open <http://127.0.0.1:8087>. To reach it from other machines, change the port line in `docker-compose.yml` to `"8087:8000"`. The app has no login. The only private thing on the server is the optional random.org key, which it never sends to the browser.
 
+<!-- --8<-- [start:settings] -->
+
 | Variable | Purpose |
 |---|---|
 | `RANDOM_ORG_API_KEY` | Optional key from [api.random.org](https://api.random.org), shared by everyone who opens the app. Without it, the app asks each user for a key. |
@@ -40,6 +42,8 @@ Open <http://127.0.0.1:8087>. To reach it from other machines, change the port l
 | `PASSWORD_MANAGER_URL` | Default address of the button that opens your password manager. |
 
 Set them in `.env` (see `.env.example`).
+
+<!-- --8<-- [end:settings] -->
 
 ## Run in Home Assistant
 
@@ -50,6 +54,8 @@ Set them in `.env` (see `.env.example`).
 3. Open it from the sidebar. It uses ingress, so it needs no open port.
 
 ## Entropy
+
+<!-- --8<-- [start:entropy] -->
 
 The entropy figure assumes an attacker who knows your word lists and all your settings. With `N` different words selected, each word adds `log2(N)` bits: 11 for a 2,048-word list, 12.9 for 7,776 words.
 
@@ -70,11 +76,17 @@ You can write the words in Title, camelCase, iNVERSE, last letter, ALL CAPS, alt
 
 For a second opinion, turn on [zxcvbn-ts](https://github.com/zxcvbn-ts/zxcvbn) under Settings. It looks for patterns and common English words but does not know most of these lists, so it can rate a passphrase too high.
 
+<!-- --8<-- [end:entropy] -->
+
 ## Randomness
+
+<!-- --8<-- [start:randomness] -->
 
 By default the numbers come from the browser's `crypto.getRandomValues`. Under Settings you can mix in numbers from random.org. This needs an API key: register at [api.random.org/dashboard](https://api.random.org/dashboard) to get one. The app asks for your key and checks it, then keeps it in your browser. The browser sends the key only to your server, which uses it to call random.org and does not store it. If you set a key on the server instead, it works for everyone who opens the app.
 
 Either way, the browser combines the random.org numbers with its own (XOR), so neither random.org nor the server can work out a passphrase. One request covers several lists: the page keeps the spare numbers in memory, uses each one once and loses them when you reload. If random.org fails, the page says so and uses the browser alone.
+
+<!-- --8<-- [end:randomness] -->
 
 ## Word lists
 
@@ -107,7 +119,9 @@ You can find the sources and licences in [NOTICE](NOTICE), in `web/public/wordli
 
 ### Check the lists
 
-`index.json` holds the SHA-256 of every list, and `index.json.asc` is its PGP signature. The public key is [`web/public/wordlists/signing-key.asc`](web/public/wordlists/signing-key.asc), with this fingerprint:
+<!-- --8<-- [start:check-lists] -->
+
+`index.json` holds the SHA-256 of every list, and `index.json.asc` is its PGP signature. The public key is [`web/public/wordlists/signing-key.asc`](https://github.com/ToledoEM/polyglota-correct-horse/blob/main/web/public/wordlists/signing-key.asc), with this fingerprint:
 
 ```
 A9C1 C4AB F1E4 ACD3 286A  B8E1 CC65 C03F EE4B B104
@@ -120,6 +134,8 @@ docker run --rm -v "$PWD:/w" -w /w python:3.15-slim-bookworm python scripts/buil
 ```
 
 The signature shows that the lists have not changed since the maintainer signed them. It does not show who wrote them: of all the sources, only the Latin list came with a signature from upstream, and the build script checks it. The script also compares each download with a pinned SHA-256 and checks that dice numbers are complete and in order. `--verify-sources` downloads everything again and compares it with the bundled files.
+
+<!-- --8<-- [end:check-lists] -->
 
 ### Import a list
 
