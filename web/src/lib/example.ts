@@ -10,7 +10,7 @@ class ExampleRng extends Rng {
   private next = 0
 
   constructor() {
-    let state = 936
+    let state = 951
     super((count) =>
       Uint8Array.from({ length: count }, () => {
         state = (Math.imul(state, 1103515245) + 12345) >>> 0

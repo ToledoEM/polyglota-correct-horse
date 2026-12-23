@@ -18,7 +18,7 @@
 A self-hosted passphrase generator based on [XKCD 936](https://xkcd.com/936/) ("correct horse battery staple"), with word lists in 22 languages. Run it in Docker or as a Home Assistant add-on.
 
 - Pick from 25 word lists or import your own `.txt`. When you mix languages, you can weight them by list size or give each an equal share.
-- Set the number of words, the separator, capitals and symbols. There is also a math style: `word1+word2+(word3/word4)^3=word5`.
+- Set the number of words, the separator, capitals and symbols. There is also a math style, with a new layout each time: `MOD(word1,word2)*word3=word4-word5`.
 - See the entropy of your settings and how long it would take to try all combinations.
 - Copy the passphrases or download them as `.txt`, then open your password manager from the same page.
 - Choose one of seven themes, in light or dark. Under Settings you can underline each word in a colour for its language; copied text stays plain.
@@ -58,7 +58,7 @@ The entropy figure assumes an attacker who knows your word lists and all your se
 | Separator only | 0 |
 | Separator and two symbols | `log2(g(g-1)/2 · k²)` |
 | Random symbols | `g · log2(k + k²)` |
-| Math | from the operators, bracket position, exponent and optional number |
+| Math, `m` words | `log2(L) + 2(m-2)`, for `L` ways to place the `=`, brackets and functions. The optional number counts as one more word in `m` and adds `log2(99m)` |
 
 If you select two or more languages, the Word lists page shows a **Language mix** switch. The default, "By list size", gives every word the same chance. That yields the most entropy, but a bigger list turns up more often.
 

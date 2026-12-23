@@ -1,4 +1,5 @@
-import { EXPONENTS, OPERATORS, usableSymbols, type Options } from './options'
+import { mathLayouts } from './generate'
+import { MAX_NUMBER, OPERATORS, usableSymbols, type Options } from './options'
 import type { Pool } from './pool'
 
 export interface Entropy {
@@ -32,10 +33,10 @@ export function entropy(pool: Pool, options: Options): Entropy {
       extra += Math.log2(((gapCount * (gapCount - 1)) / 2) * k * k)
       break
     case 'math': {
-      const operands = options.words - 1
-      extra += Math.log2(operands - 1) + Math.log2(EXPONENTS)
-      extra += (operands - 1) * Math.log2(OPERATORS.length)
-      if (options.mathNumber) extra += Math.log2(OPERATORS.length * 100)
+      const items = options.words + (options.mathNumber ? 1 : 0)
+      // Each gap except the "=" holds one of four operators or one of four functions.
+      extra += Math.log2(mathLayouts(items)) + (items - 2) * Math.log2(OPERATORS.length)
+      if (options.mathNumber) extra += Math.log2(items * MAX_NUMBER)
       break
     }
   }
