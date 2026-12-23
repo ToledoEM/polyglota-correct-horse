@@ -4,6 +4,12 @@ This guide is based on [A Diceware Kit for Other Languages](https://theworld.com
 
 You need your own words in a text file, one per line. This guide does not cover how to find or choose them.
 
+## Lists that already exist
+
+Before you make a list, check whether your language already has one. Arnold Reinhold's [Diceware-word-lists](https://github.com/agreinhold/Diceware-word-lists) has lists for languages this app doesn't include, such as Danish, Dutch, Estonian, Finnish, Polish, Russian, Swedish and Turkish.
+
+Those lists are not distributed with this app because no licence is stated for them. You can still download one yourself and [import it](#import-it). Use a plain-text version with one word per line, and save it as UTF-8 if it isn't already (the Dutch file isn't). The PDF and HTML files don't work.
+
 ## What the kit adds
 
 A Diceware list has 7,776 different entries, one for each result of five dice. The words themselves don't matter for security, as long as they are all different. Short words help people accept a passphrase with enough words in it.
@@ -44,6 +50,8 @@ The app doesn't need them. To use the list with real dice, put a number from `11
 word
 11111 word
 ```
+
+The EFF explains [how to make a passphrase with dice](https://www.eff.org/dice), step by step.
 
 ## Import it
 
