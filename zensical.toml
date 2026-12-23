@@ -22,6 +22,7 @@ generator = false
 
 [project.theme]
 language = "en"
+custom_dir = "overrides"
 font = false
 logo = "assets/logo-light.png"
 favicon = "assets/favicon.png"
