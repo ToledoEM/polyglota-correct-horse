@@ -16,7 +16,11 @@ export default defineConfig({
     environment: 'node',
     // Some tests count every possible output, which is slow in CI with coverage on.
     testTimeout: 60_000,
-    // Every source file counts, also those without a test.
-    coverage: { include: ['src/**/*.{ts,tsx}'], reporter: ['text', 'lcovonly'] },
+    coverage: {
+      // Logic only. The screens and these two files need a browser: not tested, on purpose.
+      include: ['src/lib/**/*.ts'],
+      exclude: ['src/lib/clipboard.ts', 'src/lib/theme.ts'],
+      reporter: ['text', 'lcovonly'],
+    },
   },
 })

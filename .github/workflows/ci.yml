@@ -54,7 +54,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 scripts/build_wordlists.py --check
-      - run: python3 scripts/test_wordlists.py
+      - name: Test the scripts
+        run: |
+          pipx install coverage==7.18.0
+          coverage run scripts/test_wordlists.py
+          coverage run --append scripts/test_entrypoint.py
+          coverage lcov -o lcov.info --include='scripts/build_wordlists.py,polyglota_correct_horse/*.py'
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        if: github.ref != 'refs/heads/release'
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: lcov.info
+          disable_search: true
+          flags: scripts
       - name: Add-on changelog matches
         run: cmp CHANGELOG.md polyglota_correct_horse/CHANGELOG.md
       - uses: frenck/action-addon-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21.3
