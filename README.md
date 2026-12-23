@@ -151,7 +151,7 @@ Everything runs in Docker.
 ```sh
 docker build --target web-test .      # lint and test the UI
 docker build --target server-test .   # lint and test the server
-docker build --target ha-addon --build-arg BUILD_VERSION=0.1.0 -t pch-ha-addon:dev . && scripts/smoke_addon.sh pch-ha-addon:dev   # run the Home Assistant image like Supervisor does
+docker build --target ha-addon --build-arg BUILD_VERSION=0.1.1 -t pch-ha-addon:dev . && scripts/smoke_addon.sh pch-ha-addon:dev   # run the Home Assistant image like Supervisor does
 docker run --rm -v "$PWD:/w" -w /w python:3.15-slim-bookworm python scripts/test_wordlists.py   # test the word list checks
 ```
 

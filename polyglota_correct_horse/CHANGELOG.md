@@ -2,6 +2,17 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [SemVer](https://semver.org).
 
+## [0.1.1] - 2026-12-23
+
+### Changed
+
+- The math style draws a new layout for each passphrase: `+ - * /`, brackets, `MOD`, `DIV`, `MIN` and `MAX`, with the `=` in any position. It no longer writes an exponent.
+- The optional number in the math style goes from 1 to 99 and can come before or after any word.
+
+### Fixed
+
+- Error answers from the server hold only fixed texts. An error code from random.org now goes only to the server log.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added
