@@ -24,8 +24,10 @@ export interface Options {
 
 export const LIMITS = { words: [3, 12], count: [1, 10] } as const
 export const OPERATORS = ['+', '-', '*', '/'] as const
-/** The math exponent is one of the 8 numbers from 2 to 9. */
-export const EXPONENTS = 8
+/** As many as the operators, so a function and a pair in brackets are equally likely. */
+export const FUNCTIONS = ['MOD', 'DIV', 'MIN', 'MAX'] as const
+/** The extra number in math mode goes from 1 to this. No 0, so nothing is divided by it. */
+export const MAX_NUMBER = 99
 export const MAX_SEPARATOR = 3
 
 export const DEFAULTS: Options = {

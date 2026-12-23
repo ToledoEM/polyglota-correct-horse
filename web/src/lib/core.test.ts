@@ -54,7 +54,6 @@ describe('entropy equals log2 of the number of possible outputs', () => {
     ['minimal, 3 gaps', { mode: 'minimal', words: 4 }],
     ['math', { mode: 'math' }],
     ['math, 4 words', { mode: 'math', words: 4 }],
-    ['math with a number', { mode: 'math', mathNumber: true }],
   ]
   it.each(exact)('%s', (_name, change) => {
     const options = { ...base, ...change }
@@ -64,11 +63,16 @@ describe('entropy equals log2 of the number of possible outputs', () => {
     expect(figure.total).toBeCloseTo(Math.log2(outputs.size), 9)
   })
 
-  it('math, 4 words with a number', { timeout: 60_000 }, () => {
+  it.each([3, 4])('math with a number, %i words', (words) => {
     const small = mergeLists([['ape', 'bee']])
-    const options: Options = { ...base, mode: 'math', words: 4, mathNumber: true }
-    const outputs = enumerate((rng) => generate(small, options, rng))
-    expect(entropy(small, options).total).toBeCloseTo(Math.log2(outputs.size), 9)
+    const options: Options = { ...base, mode: 'math', words, mathNumber: true }
+    // Two of the 99 numbers stand for all of them, or there would be millions of outputs.
+    const outputs = enumerate((rng) => {
+      const below = rng.below
+      rng.below = (n) => below(n === 99 ? 2 : n)
+      return generate(small, options, rng)
+    })
+    expect(entropy(small, options).total).toBeCloseTo(Math.log2((outputs.size / 2) * 99), 9)
   })
 
   const uneven = balanceLists([[['ape', 'bee', 'cat']], [['oso', 'pez']]])
@@ -120,14 +124,32 @@ describe('output shape', () => {
     expect(generate(words, { ...base, caps }, rng)).toBe(expected)
   })
 
-  it('writes math with a number as the exponent', () => {
+  it.each([
+    // The layout, then the operators (+ - * /) and functions (MOD DIV MIN MAX) from left to right.
+    [0, [0, 1, 2], 'a=b+c-d*e'],
+    [10, [3, 0, 2], 'a=MAX(b,c)+MIN(d,e)'],
+    [51, [0, 1, 3], 'MOD(a,b)-MAX(c,d)=e'],
+  ])('math layout %i', (layout, gaps, expected) => {
     const rng = new Rng()
-    // words 0..4, bracket on the third pair, exponent 2 + 1, operators + + /
-    const draws = [0, 1, 2, 3, 4, 2, 1, 0, 0, 3]
+    const draws = [0, 1, 2, 3, 4, layout, ...gaps]
     rng.below = (n) => (n === 1 ? 0 : draws.shift()!)
-    const five = mergeLists([['word1', 'word2', 'word3', 'word4', 'word5']])
-    const options: Options = { ...base, mode: 'math', words: 5 }
-    expect(generate(five, options, rng)).toBe('word1+word2+(word3/word4)^3=word5')
+    const five = mergeLists([['a', 'b', 'c', 'd', 'e']])
+    expect(generate(five, { ...base, mode: 'math', words: 5 }, rng)).toBe(expected)
+    expect(draws).toEqual([])
+  })
+
+  it('varies every piece of the math style', () => {
+    const options: Options = { ...base, mode: 'math', words: 4, mathNumber: true }
+    const texts = Array.from({ length: 5000 }, () => generate(pool, options, new Rng()))
+    const seen = (pattern: RegExp) => new Set(texts.flatMap((text) => text.match(pattern) ?? []))
+    expect(seen(/[A-Z]+/g)).toEqual(new Set(['MOD', 'DIV', 'MIN', 'MAX']))
+    expect(seen(/[-+*/]/g)).toEqual(new Set(['+', '-', '*', '/']))
+    const numbers = [...seen(/\d+/g)].map(Number).sort((a, b) => a - b)
+    expect(numbers).toEqual(Array.from({ length: 99 }, (_, i) => i + 1))
+    const items = texts.map((text) => text.match(/[a-z]+|\d+/g)!)
+    expect(new Set(items.map((all) => all.findIndex((item) => /\d/.test(item))))).toEqual(new Set([0, 1, 2, 3, 4]))
+    const left = texts.map((text) => text.split('=')[0].match(/[a-z]+|\d+/g)!.length)
+    expect(new Set(left)).toEqual(new Set([1, 2, 3, 4]))
   })
 
   it('puts exactly two symbols in minimal mode', () => {

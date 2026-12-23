@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .random_org import MAX_BYTES, RandomOrg, RandomOrgError, Sources
+from .random_org import FAILURES, MAX_BYTES, RandomOrg, RandomOrgError, Sources
 from .settings import Settings
 
 __version__ = "0.1.0"
@@ -71,10 +71,11 @@ def create_app(settings: Settings, sources: Sources | None = None) -> FastAPI:
         try:
             return JSONResponse(use(sources.get(request.headers.get(KEY_HEADER, ""))))
         except RandomOrgError as error:
+            message, status = FAILURES[error.reason]
             headers = {}
             if error.retry_after > 0:
                 headers["Retry-After"] = str(math.ceil(error.retry_after))
-            return JSONResponse({"error": str(error)}, error.status, headers)
+            return JSONResponse({"error": message}, status, headers)
 
     @app.post("/api/random")
     def random_bytes(body: RandomRequest, request: Request) -> JSONResponse:

@@ -1,4 +1,4 @@
-import { EXPONENTS, OPERATORS, usableSymbols, type Options } from './options'
+import { FUNCTIONS, MAX_NUMBER, OPERATORS, usableSymbols, type Options } from './options'
 import { capitalise, type Pool } from './pool'
 import type { Rng } from './rng'
 
@@ -35,22 +35,70 @@ export interface Part {
 
 export const textOf = (parts: Part[]) => parts.map((part) => part.text).join('')
 
-/** a+b+(c/d)^3=e. The last word is the "result"; the exponent is a number from 2 to 9. */
-function math(words: Part[], options: Options, rng: Rng): Part[] {
-  const operands = words.slice(0, -1)
-  const bracket = rng.below(operands.length - 1)
-  const exponent = 2 + rng.below(EXPONENTS)
+/**
+ * Ways to split m items into terms: a single item, or a pair written as (a+b) or MOD(a,b).
+ * Operators and function names are not counted here.
+ */
+function sideLayouts(m: number): number {
+  let [previous, count] = [0, 1]
+  for (let i = 0; i < m; i++) [previous, count] = [count, count + 2 * previous]
+  return count
+}
+
+/** Layouts of a whole expression: the "=" goes between any two items. */
+export function mathLayouts(items: number): number {
+  let total = 0
+  for (let left = 1; left < items; left++) total += sideLayouts(left) * sideLayouts(items - left)
+  return total
+}
+
+/** One side of the "=". `layout` is below sideLayouts(items.length). */
+function side(items: Part[], layout: number, rng: Rng): Part[] {
   const parts: Part[] = []
-  let between = ''
-  operands.forEach((word, i) => {
-    if (i > 0) between += rng.pick(OPERATORS)
-    if (i === bracket) between += '('
-    parts.push({ text: between }, word)
-    between = i === bracket + 1 ? `)^${exponent}` : ''
-  })
-  if (options.mathNumber) between += rng.pick(OPERATORS) + rng.below(100)
-  parts.push({ text: `${between}=` }, words[words.length - 1])
+  let rest = items
+  while (rest.length) {
+    if (parts.length) parts.push({ text: rng.pick(OPERATORS) })
+    const single = sideLayouts(rest.length - 1)
+    if (layout < single) {
+      parts.push(rest[0])
+      rest = rest.slice(1)
+      continue
+    }
+    layout -= single
+    const pairs = sideLayouts(rest.length - 2)
+    const [open, middle] =
+      layout < pairs ? ['(', rng.pick(OPERATORS)] : [`${rng.pick(FUNCTIONS)}(`, ',']
+    layout %= pairs
+    parts.push({ text: open }, rest[0], { text: middle }, rest[1], { text: ')' })
+    rest = rest.slice(2)
+  }
   return parts
+}
+
+/**
+ * Pseudocode such as MOD(a,b)*c=d or a=(b/42)-c. Every expression has the same chance:
+ * one draw for the layout, then one of four for each gap except the "=".
+ */
+function math(words: Part[], options: Options, rng: Rng): Part[] {
+  const items = [...words]
+  if (options.mathNumber) {
+    const position = rng.below(words.length + 1)
+    items.splice(position, 0, { text: String(1 + rng.below(MAX_NUMBER)) })
+  }
+  let layout = rng.below(mathLayouts(items.length))
+  let left = 1
+  for (;;) {
+    const count = sideLayouts(left) * sideLayouts(items.length - left)
+    if (layout < count) break
+    layout -= count
+    left++
+  }
+  const right = sideLayouts(items.length - left)
+  return [
+    ...side(items.slice(0, left), Math.floor(layout / right), rng),
+    { text: '=' },
+    ...side(items.slice(left), layout % right, rng),
+  ]
 }
 
 function gaps(options: Options, rng: Rng): string[] {
