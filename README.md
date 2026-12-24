@@ -25,6 +25,13 @@ A self-hosted passphrase generator based on [XKCD 936](https://xkcd.com/936/) ("
 
 Your browser makes the passphrases. They are never sent to the server, logged or stored.
 
+## Motivation
+
+I use Vaultwarden on my homelab, but I wanted to create passphrases with more than the default dictionary, the EFF word list is hard-coded into the Bitwarden web vault and other clients, so way too much work [Github Issue](https://github.com/dani-garcia/vaultwarden/discussions/4380) 
+
+> [!NOTE]
+> I know that the word is spelled *poliglota*, *polyglot*, *poliglotta*, *polyglotte*, *polyglott* ... and more, but never *polyglota* 
+
 ## Run with Docker
 
 ```sh
@@ -175,6 +182,6 @@ After a change, `docker compose up -d --build` rebuilds and restarts the app.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License
+## Licence
 
 [Apache-2.0](LICENSE). Word lists and the [Intel One Mono](https://github.com/intel/intel-one-mono) and [Inter](https://github.com/rsms/inter) fonts (OFL-1.1) keep their own licences, listed in [NOTICE](NOTICE).

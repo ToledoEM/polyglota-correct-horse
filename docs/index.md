@@ -13,13 +13,15 @@ hide:
     
 **You speak more than one language. Your passphrase should too.**
 
-Polyglota correct horse is a passphrase generator you host yourself. It picks random words from lists in 22 languages, and you can mix languages in one passphrase. Run it with Docker or as a Home Assistant add-on.
+*Polyglota correct horse* is a passphrase generator you host yourself. It picks random words from lists in 22 languages, and you can mix languages in one passphrase. Run it with Docker or as a Home Assistant add-on.
 
 Your browser makes the passphrases. The app never sends them to a server, logs them or stores them.
 
 [View on GitHub](https://github.com/ToledoEM/polyglota-correct-horse){ .md-button .md-button--primary }
 
 ## Motivation
+
+I use Vaultwarden on my homelab, but I wanted to create passphrases with more than the default dictionary, the EFF word list is hard-coded into the Bitwarden web vault and other clients, so way too much work [Github Issue](https://github.com/dani-garcia/vaultwarden/discussions/4380) 
 
 The idea comes from [XKCD 936](https://xkcd.com/936/): four random words, "correct horse battery staple", are easier to remember and harder to guess than a short password full of swapped letters and symbols. 
 
