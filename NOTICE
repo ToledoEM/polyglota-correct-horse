@@ -12,6 +12,11 @@ Full text: web/public/licences/OFL-1.1-intel-one-mono.txt
 Inter, SIL Open Font License 1.1, https://github.com/rsms/inter
 Full text: web/public/licences/OFL-1.1-inter.txt
 
+ICONS
+
+Octicons (book, mark-github), MIT, https://github.com/primer/octicons
+Full text: web/public/licences/MIT-octicons.txt
+
 WORD LISTS (web/public/wordlists/)
 
 All lists were changed: dice numbers, duplicates and entries that are not plain

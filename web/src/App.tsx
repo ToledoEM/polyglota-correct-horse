@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { HeaderLinks } from './components/HeaderLinks'
 import { ListsPage } from './components/ListsPage'
 import { NetworkBackground } from './components/NetworkBackground'
 import { OptionsForm } from './components/OptionsForm'
@@ -148,6 +149,7 @@ export function App() {
       <NetworkBackground />
       <Sidebar page={page} version={config.version} />
       <main className="content">
+        <HeaderLinks />
         {error && (
           <p className="error" role="alert">
             Could not load: {error}. Reload the page to try again.

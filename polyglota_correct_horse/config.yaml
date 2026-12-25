@@ -1,5 +1,5 @@
 name: polyglota correct horse
-version: "0.1.1"
+version: "0.1.2"
 slug: polyglota_correct_horse
 image: ghcr.io/toledoem/polyglota-correct-horse-addon
 description: Passphrases from random words in many languages, made in your browser
