@@ -12,6 +12,7 @@ extra_css = ["stylesheets/extra.css"]
 
 nav = [
   { "Home" = "index.md" },
+  { "Paranoid mode" = "paranoid.md" },
   { "Reference" = "reference.md" },
   { "Make a custom word list" = "custom-wordlist.md" },
   { "Sources and licences" = "licences.md" },

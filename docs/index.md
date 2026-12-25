@@ -85,6 +85,7 @@ Open <http://127.0.0.1:8087>. The app has no login, and by default only your own
 
 ## Read more
 
+- [Paranoid mode](paranoid.md) lists extra precautions for the passphrases that matter most.
 - [Reference](reference.md) covers server settings, entropy formulas, random.org and how to check the signed word lists.
 - [Make a custom word list](custom-wordlist.md) explains how to build a list from your own words.
 - [Sources and licences](licences.md) lists the source and licence of each word list.

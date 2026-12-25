@@ -12,6 +12,7 @@
 [![Release](https://img.shields.io/github/v/release/ToledoEM/polyglota-correct-horse)](https://github.com/ToledoEM/polyglota-correct-horse/releases/latest)
 [![License](https://img.shields.io/github/license/ToledoEM/polyglota-correct-horse)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/ToledoEM/polyglota-correct-horse)](https://github.com/ToledoEM/polyglota-correct-horse/commits/main)
+[![Docs](https://img.shields.io/badge/docs-online-blue)](https://toledoem.github.io/polyglota-correct-horse/)
 
 <p align="center"><strong>You speak more than one language. Your passphrase should too.</strong></p>
 
