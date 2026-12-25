@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, release]
+    branches: [main]
   # docker.yml runs all of this before it publishes.
   workflow_call:
 
@@ -23,10 +23,7 @@ jobs:
       - name: Branch name is <type>/<slug>
         env:
           BRANCH: ${{ github.head_ref }}
-          BASE_REF: ${{ github.base_ref }}
         run: |
-          # Releases are pull requests from main into release.
-          if [ "$BASE_REF" = release ] && [ "$BRANCH" = main ]; then exit 0; fi
           case "$BRANCH" in
             feat/?*|fix/?*|refactor/?*|perf/?*|docs/?*|test/?*|chore/?*|build/?*|ci/?*|style/?*|revert/?*) ;;
             *) echo "::error::branch '$BRANCH' should be <type>/<slug> (see CONTRIBUTING.md)"; exit 1 ;;
@@ -63,7 +60,7 @@ jobs:
           python -m coverage run --append scripts/test_entrypoint.py
           python -m coverage lcov -o lcov.info --include='scripts/build_wordlists.py,polyglota_correct_horse/*.py'
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        if: github.ref != 'refs/heads/release'
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lcov.info
@@ -127,7 +124,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.target }}
       # A release runs the same commit again, so only main and pull requests report.
       - name: Get the coverage report
-        if: matrix.source && github.ref != 'refs/heads/release'
+        if: matrix.source && !startsWith(github.ref, 'refs/tags/')
         env:
           SOURCE: ${{ matrix.source }}
         run: |
@@ -136,7 +133,7 @@ jobs:
           # Each path must exist in the repo, or Codecov drops the file.
           sed -n 's/^SF://p' lcov.info | xargs ls
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        if: matrix.source && github.ref != 'refs/heads/release'
+        if: matrix.source && !startsWith(github.ref, 'refs/tags/')
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lcov.info

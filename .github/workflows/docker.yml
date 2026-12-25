@@ -1,15 +1,16 @@
 name: Docker images
 
-# A push to `release` (merged PR from main) runs all tests, publishes both images
-# as <version> and :latest, signs them, and checks that anyone can pull and run
-# them. Only then it tags v<version> and creates a GitHub release. A version that
-# is already tagged fails the run: bump it first.
+# Pushing a tag v<version> on a commit of main runs all tests, publishes both
+# images as <version> and :latest, signs them, and checks that anyone can pull and
+# run them. Only then it creates the GitHub release and moves the `release` branch,
+# which Home Assistant installs follow, to the tagged commit.
 on:
   push:
-    branches: [release]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
+# One release at a time: they share :latest and the `release` branch.
 concurrency:
-  group: docker-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 # Jobs grant their own permissions; nothing by default.
@@ -28,9 +29,18 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Read version, check it is new
+        with:
+          fetch-depth: 0
+      - name: Check the tag, the versions and the changelog
         id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$TAG is not on main; merge to main first, then tag that commit"
+            exit 1
+          fi
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' server/pyproject.toml | head -n1)
           app=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' server/app/main.py | head -n1)
           web=$(jq -r .version web/package.json)
@@ -39,12 +49,16 @@ jobs:
             echo "::error::versions differ: pyproject $version, main.py $app, package.json $web, add-on $addon"
             exit 1
           fi
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::the tag is $TAG, but the files say $version"
+            exit 1
+          fi
           if ! grep -q "^## \[$version\] - 2" CHANGELOG.md; then
             echo "::error::CHANGELOG.md needs a dated section: ## [$version] - YYYY-MM-DD"
             exit 1
           fi
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
-            echo "::error::v$version is already released; bump the version on main, then merge to release"
+          if gh release view "$TAG" --json tagName >/dev/null 2>&1; then
+            echo "::error::$TAG is already released; bump the version on main and tag that"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -133,7 +147,7 @@ jobs:
           for image in "$APP" "$ADDON"; do
             cosign verify "$image:$VERSION" \
               --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker.yml@refs/heads/release"
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker.yml@refs/tags/v$VERSION"
           done
       - name: Run it like Supervisor does
         env:
@@ -141,22 +155,34 @@ jobs:
         run: scripts/smoke_addon.sh "$ADDON:$VERSION"
 
   release:
-    name: Tag and GitHub Release
+    name: GitHub release
     needs: [version, verify]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Create v<version> tag and release
+      - name: Create the release from the changelog
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
-          SHA: ${{ github.sha }}
         run: |
           awk -v v="$VERSION" '
             index($0, "## [" v "]") == 1 { on = 1; next }
             on && /^## \[/ { exit }
             on { print }
           ' CHANGELOG.md > notes.md
-          gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" --notes-file notes.md
+          gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file notes.md
+
+  # Last, so Home Assistant never offers a version without a working image.
+  branch:
+    name: Move the release branch
+    needs: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Point release at the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/release" -f sha="$GITHUB_SHA" -F force=true
