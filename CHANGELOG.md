@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [SemVer](https://semver.org).
 
+## [0.1.2] - 2026-12-25
+
+### Added
+
+- Links to the docs and the GitHub repository at the top right of every page.
+
 ## [0.1.1] - 2026-12-23
 
 ### Changed
