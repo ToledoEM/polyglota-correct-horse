@@ -11,7 +11,7 @@ git config core.hooksPath .githooks
 ## Branches
 
 - **`main`** is where work lands. Branch from it and open your PR against it.
-- **`release`** publishes. Only pull requests from `main` go into it.
+- **`release`** is what Home Assistant installs follow. The release workflow moves it, so never open a PR into it.
 - **Name your branch `<type>/<short-slug>`**, using the same types as commit messages: `feat/`, `fix/`, `refactor/`, `perf/`, `docs/`, `test/`, `chore/`, `build/`, `ci/`, `style/`, `revert/`.
 
 ## Commit messages
@@ -34,8 +34,18 @@ git config core.hooksPath .githooks
 ## Releases
 
 1. On a branch from `main`, set the version in `server/pyproject.toml`, `server/app/main.py`, `web/package.json` (plus `web/package-lock.json`) and `polyglota_correct_horse/config.yaml`. Add a section with a date to `CHANGELOG.md` (`## [0.2.0] - 2027-01-31`) and copy the file to `polyglota_correct_horse/`. Merge to `main`.
-2. Open a pull request from `main` into `release` and merge it.
-3. `docker.yml` runs all tests, publishes and signs both images for amd64 and arm64, then pulls them without a login and runs the Home Assistant one. Only if that works does it tag `v<version>` and create the GitHub release.
+2. Tag the merged commit and push the tag:
+
+    ```sh
+    git switch main && git pull
+    git tag v0.2.0 && git push origin v0.2.0
+    ```
+
+3. `docker.yml` checks that the tag is on `main` and matches the version files. It runs all tests, publishes and signs both images for amd64 and arm64, then pulls them without a login and runs the Home Assistant one. Only if that works does it create the GitHub release and move the `release` branch to the tag.
+
+If a run fails for a temporary reason, re-run the failed jobs. If the code is the problem, fix it on `main`, bump to the next patch version and tag that.
+
+The docs site doesn't need a release: it updates when a change to it is merged into `main`.
 
 GitHub may create the two packages as private. The first release then stops at **Verify**: make both packages public in their settings and re-run the failed jobs.
 

@@ -1,13 +1,22 @@
 name: Docs site
 
-# Releases come from the `release` branch (see docker.yml). Every push there
-# builds the docs with Zensical in strict mode and publishes
-# the site to the gh-pages branch (https://toledoem.github.io/polyglota-correct-horse/).
+# Every push to main that changes a file of the site builds the docs with
+# Zensical in strict mode and publishes the site to the gh-pages branch (https://toledoem.github.io/polyglota-correct-horse/).
 # Manual runs only build, unless `deploy` is ticked.
 on:
   push:
-    branches:
-      - release
+    branches: [main]
+    paths:
+      - docs/**
+      - overrides/**
+      - zensical.toml
+      - pyproject.toml
+      - uv.lock
+      # Included in the pages.
+      - README.md
+      - CUSTOM-WORDLIST.md
+      - NOTICE
+      - .github/workflows/docs.yml
   workflow_dispatch:
     inputs:
       deploy:
