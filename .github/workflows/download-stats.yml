@@ -1,7 +1,8 @@
 name: Download stats
 
-# Once a week: adds the download counts of both images to .github/stats/downloads.csv,
-# draws the plot again and opens a pull request, because main takes no direct push.
+# Once a week: adds the download counts of the images here and in
+# alexbelgium/hassio-addons to .github/stats/downloads.csv, draws the plots again and
+# opens a pull request, because main takes no direct push.
 on:
   schedule:
     - cron: "0 7 * * 6"
@@ -18,7 +19,7 @@ env:
 
 jobs:
   stats:
-    name: Update CSV and plot
+    name: Update CSV and plots
     runs-on: ubuntu-24.04
     steps:
       # Fine-grained token for this repository: Contents and Pull requests, read and
@@ -45,7 +46,7 @@ jobs:
         run: .github/scripts/download_stats.sh .github/stats/downloads.csv
       # The container sees the scripts, the stats and the font, but not the token.
       # The font is not free for every use, so it is not in this repository.
-      - name: Draw the plot
+      - name: Draw the plots
         run: |
           mkdir "$RUNNER_TEMP/font"
           curl -sSfL --retry 3 https://toledoem.github.io/img/xkcd.ttf -o "$RUNNER_TEMP/font/xkcd.ttf"
@@ -55,7 +56,7 @@ jobs:
             -v "$RUNNER_TEMP/font:/font:ro" \
             rocker/r-ver:4.6.1 bash -c '
               install2.r --error --skipinstalled xkcd showtext &&
-              Rscript /scripts/plot_download_stats.R /stats/downloads.csv /stats/downloads.png /font/xkcd.ttf
+              Rscript /scripts/plot_download_stats.R /stats/downloads.csv /stats/downloads.png /stats/downloads-arch.png /font/xkcd.ttf
             '
       - name: Open or update the pull request
         env:
@@ -78,4 +79,4 @@ jobs:
           git push --force origin "$BRANCH"
           gh pr create --base main --head "$BRANCH" \
             --title "chore: update download stats" \
-            --body "Weekly download counts of both images from GHCR. Opened by \`.github/workflows/download-stats.yml\`."
+            --body "Weekly GHCR download counts of the images here and in alexbelgium/hassio-addons. Opened by \`.github/workflows/download-stats.yml\`."
