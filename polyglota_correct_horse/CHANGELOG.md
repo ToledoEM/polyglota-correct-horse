@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Added
+
+- A [web demo](https://toledoem.github.io/polyglota-correct-horse/demoapp/) on GitHub Pages, without random.org. It counts visits and opens with a notice that it is a demo.
+
 ## [0.1.2] - 2026-12-25
 
 ### Added

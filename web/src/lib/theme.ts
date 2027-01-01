@@ -1,4 +1,5 @@
 // Theme presets, stored choice and system mode.
+import { STATIC } from './api'
 
 export type ThemeMode = 'dark' | 'light'
 export type ModePref = ThemeMode | 'system'
@@ -52,7 +53,8 @@ export const PRESET_NAMES = Object.keys(PRESETS) as PresetName[]
 export type ThemePref = { preset: PresetName; mode: ModePref }
 
 const STORAGE_KEY = 'polyglota.theme'
-const DEFAULT: ThemePref = { preset: 'Navy', mode: 'system' }
+// The web demo starts in light mode, whatever the system uses.
+const DEFAULT: ThemePref = { preset: 'Navy', mode: STATIC ? 'light' : 'system' }
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 export function loadTheme(): ThemePref {

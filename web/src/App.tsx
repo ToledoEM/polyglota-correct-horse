@@ -6,7 +6,7 @@ import { OptionsForm } from './components/OptionsForm'
 import { ResultList, StrengthTiles, type Result } from './components/ResultList'
 import { SettingsPage } from './components/SettingsPage'
 import { Sidebar, type Page } from './components/Sidebar'
-import { fetchConfig, fetchRandomBytes, type Config } from './lib/api'
+import { fetchConfig, fetchRandomBytes, STATIC, type Config } from './lib/api'
 import { generateBatch, type Remote } from './lib/batch'
 import { entropy } from './lib/entropy'
 import { textOf, type Part } from './lib/generate'
@@ -97,7 +97,7 @@ export function App() {
   }, [known, custom, index, balance])
 
   const { options } = settings
-  const wantsRandomOrg = settings.source === 'random.org'
+  const wantsRandomOrg = !STATIC && settings.source === 'random.org'
   const useRandomOrg = wantsRandomOrg && (config.randomOrg || apiKey !== '')
   const blocked = pool ? problem(options, pool.words.length) : null
 

@@ -1,4 +1,8 @@
 /** Same-origin calls. URLs are relative because of Home Assistant ingress. */
+import { version } from '../../package.json'
+
+/** The web demo on GitHub Pages: files only, no server and so no random.org. */
+export const STATIC = import.meta.env.MODE === 'static'
 
 export interface Config {
   version: string
@@ -7,6 +11,7 @@ export interface Config {
 }
 
 export async function fetchConfig(): Promise<Config> {
+  if (STATIC) return { version, randomOrg: false, passwordManagerUrl: '' }
   const response = await fetch('api/config')
   if (!response.ok) throw new Error(`config: ${response.status}`)
   return response.json()

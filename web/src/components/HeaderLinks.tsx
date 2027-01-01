@@ -1,3 +1,6 @@
+import { DemoNotice } from './DemoNotice'
+import { STATIC } from '../lib/api'
+
 /** Icons: GitHub Octicons, MIT (see NOTICE). */
 const LINKS = [
   {
@@ -15,6 +18,7 @@ const LINKS = [
 export function HeaderLinks() {
   return (
     <nav className="header-links small" aria-label="Project">
+      {STATIC && <DemoNotice />}
       {LINKS.map(({ name, url, icon }) => (
         <a key={name} href={url} target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">

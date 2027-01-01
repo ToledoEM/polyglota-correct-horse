@@ -46,7 +46,16 @@ Then open `http://127.0.0.1:8087` on your side.
 
 Over plain HTTP, someone listening on the network can't see your passphrases, because they never leave the browser. Someone who can alter the traffic can change the page's code, though, and a random.org key you type in the app can be read on the way. A VPN protects the connection only as far as the VPN server.
 
-Don't put the app on the public internet. It has no login. Visitors can't see your passphrases, but they can use up the quota of a random.org key set on the server. :-)
+Don't put your own server on the public internet. The app has no login. Visitors can't see your passphrases, but they can use up the quota of a random.org key set on the server. :-)
+
+### Web demo
+
+Don't use the [web demo](https://toledoem.github.io/polyglota-correct-horse/demoapp/) for passphrases that need this page. It makes them in your browser too, but:
+
+- It loads scripts from GoatCounter and Cloudflare to count visits. The app sends them no passphrases, but a script on the page could read them.
+- You trust GitHub, and this project's workflow, to deliver unchanged code. There is no signature to check.
+- GitHub Pages can't send security headers, so another site could show the demo in a frame.
+- Other project sites under `toledoem.github.io` share its browser storage, so their code could read your settings and imported word lists. Passphrases are not stored.
 
 ### Image
 

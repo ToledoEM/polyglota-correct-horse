@@ -17,6 +17,8 @@ hide:
 
 Your browser makes the passphrases. The app never sends them to a server, logs them or stores them.
 
+Try the [web demo](https://toledoem.github.io/polyglota-correct-horse/demoapp/) without installing anything. It has no random.org option, and it counts visits with GoatCounter and Cloudflare.
+
 [View on GitHub](https://github.com/ToledoEM/polyglota-correct-horse){ .md-button .md-button--primary }
 
 ## Motivation
