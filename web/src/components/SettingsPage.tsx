@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Field } from './controls'
 import { RandomOrgKey } from './RandomOrgKey'
 import { ThemePicker } from './ThemePicker'
+import { STATIC } from '../lib/api'
 import { MANAGERS, managerAddress } from '../lib/managers'
 import { httpUrl, type Settings } from '../lib/settings'
 
@@ -72,25 +73,27 @@ export function SettingsPage(props: {
           )}
         </section>
 
-        <section className="card settings-section">
-          <h3>Randomness</h3>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={settings.source === 'random.org'}
-              onChange={(event) => onChange({ source: event.target.checked ? 'random.org' : 'local' })}
-            />
-            Mix in numbers from random.org
-          </label>
-          <p className="muted small">
-            They are combined with this browser's own randomness, so random.org cannot work out a
-            passphrase. The list then changes only when you press Regenerate, to save your daily
-            quota.
-          </p>
-          {settings.source === 'random.org' && (
-            <RandomOrgKey saved={props.apiKey} serverKey={props.serverKey} onSave={props.onApiKey} />
-          )}
-        </section>
+        {!STATIC && (
+          <section className="card settings-section">
+            <h3>Randomness</h3>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={settings.source === 'random.org'}
+                onChange={(event) => onChange({ source: event.target.checked ? 'random.org' : 'local' })}
+              />
+              Mix in numbers from random.org
+            </label>
+            <p className="muted small">
+              They are combined with this browser's own randomness, so random.org cannot work out a
+              passphrase. The list then changes only when you press Regenerate, to save your daily
+              quota.
+            </p>
+            {settings.source === 'random.org' && (
+              <RandomOrgKey saved={props.apiKey} serverKey={props.serverKey} onSave={props.onApiKey} />
+            )}
+          </section>
+        )}
 
         <section className="card settings-section">
           <h3>Second opinion</h3>

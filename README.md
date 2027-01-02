@@ -26,6 +26,8 @@ A self-hosted passphrase generator based on [XKCD 936](https://xkcd.com/936/) ("
 
 Your browser makes the passphrases. They are never sent to the server, logged or stored.
 
+Try the [web demo](https://toledoem.github.io/polyglota-correct-horse/demoapp/) without installing anything. It has no random.org option, and it counts visits with GoatCounter and Cloudflare.
+
 ## Motivation
 
 I use Vaultwarden on my homelab, but I wanted to create passphrases with more than the default dictionary, the EFF word list is hard-coded into the Bitwarden web vault and other clients, so way too much work [Github Issue](https://github.com/dani-garcia/vaultwarden/discussions/4380) 
